@@ -8,6 +8,7 @@ import tempfile
 
 from .baseline import audit, delta
 from .patches import dnsmasq_version
+from .hwifi import verify_driver_output
 from .common import ROOT, file_hash, read_json, read_lock, read_plugin_lock, run, write_json
 from .config import merge_config, profile_platform, serialize_config, validate_config
 from .fingerprints import config_marker, firmware_marker, source_marker
@@ -202,6 +203,8 @@ def collect(args):
         raise ValueError("No successful compilation for this build. Run Scripts/compile.sh after prepare.")
     manifest = validate_image_packages(target, profile, lock["profile_id"], platform)
     audit(lock, tree, actual, manifest)
+    if profile.get("driver_patches"):
+        verify_driver_output(tree, manifest)
     check = profile.get('image_check')
     fit_images = None
     if check == 'fit-pair':

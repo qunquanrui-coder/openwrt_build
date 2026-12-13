@@ -9,6 +9,7 @@ from .defaults import apply_defaults, customize_luci
 from .fingerprints import ci_hash
 from .patches import apply_kernel_config, apply_source_patches, apply_ustream_ssl_write_patch, prepare_dnsmasq
 from .plugins import integrate
+from .hwifi import stage_driver_patches
 
 
 def build_identity(lock):
@@ -37,6 +38,7 @@ def prepare(args):
     ))
     if lock["profile_id"] == "7dr7299-mtk":
         prepare_dnsmasq(tree)
+        stage_driver_patches(tree, lock)
     run("./scripts/feeds", "update", "-a", cwd=tree)
     for feed in lock["source"]["feeds"]:
         actual = run("git", "-C", str(tree / "feeds" / feed["name"]), "rev-parse", "HEAD")

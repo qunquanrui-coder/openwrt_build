@@ -93,8 +93,11 @@ def plan(args):
                    or set(package.get('profiles', [])).intersection({'all', name})}
             for name in profiles}
         source_refs = {profile["source"]: (specs["sources"][profile["source"]]["repository"],
-                                          specs["sources"][profile["source"]]["branch"], args.commit)
+                                          specs["sources"][profile["source"]]["branch"],
+                                          specs["sources"][profile["source"]].get("pinned_commit") or args.commit)
                        for profile in profiles.values()}
+        if args.commit and any(ref[2] != args.commit for ref in source_refs.values()):
+            raise ValueError("The driver patch set requires the pinned upstream commit")
         resolved = resolve_refs(source_refs.values())
 
         def load_source(source_id):

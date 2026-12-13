@@ -29,7 +29,8 @@ vendor_wireless = true
 [sources.padavan-7dr7299]
 adaptations = ["rust-host", "ustream-ssl", "luci-version"]
 repository = "https://github.com/padavanonly/immortalwrt-mt798x-6.6.git"
-branch = "mt798x-mt799x-6.6-mtwifi"
+branch = "openwrt-24.10-6.6-refresh"
+pinned_commit = "07525c987cf7d91227c5223b1f8a9dac033c7580"
 # 7DR7299 MTK 使用 shell 版厂商无线默认值
 vendor_wireless = true
 wireless_defaults = "mtwifi-shell"
@@ -74,20 +75,26 @@ display_name = "TP-Link TL-7DR7299 v1 · MTK"
 hostname = "7DR7299-MTK"
 source = "padavan-7dr7299"
 config = "Config/devices/TPLINK-7DR7299-MTK.config"
-# 上游 target 保留的默认项无配方或不属于该平台；闭源驱动固件由 kmod-mt7992 / mt_hwifi 提供。
-baseline_ignore = ["kmod-mt7992-firmware", "kmod-crypto-hw-safexcel", "trusted-firmware-a-mt7988-ram-comb"]
-# 上游默认 wpad 与闭源 MTK 无线栈冲突，由厂商无线组件接管。
-remove = ["wpad-openssl"]
+# swconfig only. Keep the complete MT7992 and USB boot stack in the image.
+baseline_ignore = ["trusted-firmware-a-mt7988-ram-comb"]
+remove = ["wpad-openssl", "dnsmasq"]
+protect = [
+  "kmod-mt_wifi7-mt7992-be7200", "kmod-mt_hwifi", "kmod-mt7992", "kmod-mt799a",
+  "kmod-mtk_wed", "kmod-warp-mt7988", "kmod-mediatek_hnat", "kmod-switch-rtl837x",
+  "kmod-phy-rtl8261d", "swconfig", "mtwifi-cfg", "wifi-dats-mt7992",
+  "block-mount", "kmod-fs-ext4", "kmod-usb3", "kmod-usb-xhci-mtk", "kmod-usb-storage",
+  "kmod-usb-storage-uas", "e2fsprogs", "dnsmasq-full", "luci-app-passwall",
+]
 features = ["zh-cn", "autocore-arm", "maofan", "ccache", "ui", "upnp", "proxy", "bpf", "tunnel"]
 replace = ["luci-app-passwall", "luci-i18n-passwall-zh-cn"]
-patches = [
-  "Scripts/Patches/padavan-7dr7299-fix-ext-hnat-context.patch",
-  "Scripts/Patches/padavan-7dr7299-fix-ext-hnat-9998-context.patch",
-  "Scripts/Patches/mt-wifi7-ac-num.patch",
-]
+
+[profiles.7dr7299-mtk.driver_patches]
+repository = "https://github.com/ahuangdadada/openwrt-7dr7299-build.git"
+commit = "cc9aa52354d56587973dabb61dcbdc9d13104f9e"
+numbers = [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 
 [profiles.7dr7299-mtk.kernel_config]
-path = "target/linux/mediatek/filogic_a73/config-6.6"
+path = "target/linux/mediatek/filogic_hwifi_a73/config-6.6"
 
 [profiles.7dr7299-mtk.kernel_config.options]
 BPF_SYSCALL = "y"
