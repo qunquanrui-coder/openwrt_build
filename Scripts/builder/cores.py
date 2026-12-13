@@ -8,9 +8,9 @@ from .common import ROOT
 from .sources import request
 
 
-REPOS = {"sing-box": "SagerNet/sing-box", "xray-core": "XTLS/Xray-core"}
+REPOS = {"sing-box": "SagerNet/sing-box"}
 # The 24.10 feed groups these optional outputs with the full core recipes.
-OPTIONAL = {"sing-box": "sing-box-tiny", "xray-core": "xray-example"}
+OPTIONAL = {"sing-box": "sing-box-tiny"}
 
 
 def latest_cores():
@@ -22,8 +22,7 @@ def latest_cores():
                 or not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag)):
             raise ValueError(f"Expected a stable {repo} release, got {tag}")
         version = tag[1:]
-        filename = (f"sing-box-{version}-linux-arm64-musl.tar.gz"
-                    if package == "sing-box" else "Xray-linux-arm64-v8a.zip")
+        filename = f"sing-box-{version}-linux-arm64-musl.tar.gz"
         assets = [a for a in release["assets"] if a["name"] == filename and a["state"] == "uploaded"]
         if len(assets) != 1 or not re.fullmatch(r"sha256:[a-f0-9]{64}", assets[0].get("digest") or ""):
             raise ValueError(f"Missing stable ARM64 package or SHA256 for {repo} {tag}")
@@ -35,15 +34,10 @@ def latest_cores():
 
 
 def recipe(package, info):
-    sing = package == "sing-box"
-    binary = "sing-box" if sing else "xray"
-    extension = ".tar.gz" if sing else ".zip"
-    unpack = ("tar -xzf $(DL_DIR)/$(PKG_SOURCE) -C $(PKG_BUILD_DIR) --strip-components=1"
-              if sing else "unzip -o $(DL_DIR)/$(PKG_SOURCE) xray LICENSE -d $(PKG_BUILD_DIR)")
+    if package != "sing-box":
+        raise ValueError("Only sing-box is supported by the MTK profile")
     template = (ROOT / "Scripts/Makefiles/passwall-arm64.mk").read_text()
-    return template.format(package=package, binary=binary, **info, unpack=unpack,
-                           extension=extension, license="GPL-3.0-or-later" if sing else "MPL-2.0",
-                           extra=" +kmod-inet-diag +kmod-netlink-diag +kmod-tun" if sing else "")
+    return template.format(package=package, **info)
 
 
 def check_binary(path):
@@ -72,8 +66,11 @@ def check_binary(path):
 def verify_cores(tree, manifest, cores):
     root, = (tree / "build_dir").glob("target-*/root-mediatek")
     packages = dict(line.split(" - ", 1) for line in manifest.read_text().splitlines() if " - " in line)
+    forbidden = {"dae", "daed", "honk", "luci-app-honk", "luci-app-daede", "xray-core", "sing-box-tiny"}
+    if forbidden.intersection(packages) or (root / "usr/bin/xray").exists():
+        raise ValueError("Unexpected extra proxy packages in the 7DR7299 MTK image")
     for package in REPOS:
         version = cores[package]["version"]
         if packages.get(package) != version + "-r1":
             raise ValueError(f"Expected {package} {version}-r1 in manifest")
-        check_binary(root / "usr/bin" / ("xray" if package == "xray-core" else package))
+        check_binary(root / "usr/bin" / package)

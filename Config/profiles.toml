@@ -77,16 +77,18 @@ source = "padavan-7dr7299"
 config = "Config/devices/TPLINK-7DR7299-MTK.config"
 # swconfig only. Keep the complete MT7992 and USB boot stack in the image.
 baseline_ignore = ["trusted-firmware-a-mt7988-ram-comb"]
-remove = ["wpad-openssl", "dnsmasq"]
+remove = ["wpad-openssl", "dnsmasq", "daed", "dae", "honk", "luci-app-daede", "luci-app-honk", "xray-core"]
 protect = [
   "kmod-mt_wifi7-mt7992-be7200", "kmod-mt_hwifi", "kmod-mt7992", "kmod-mt799a",
   "kmod-mtk_wed", "kmod-warp-mt7988", "kmod-mediatek_hnat", "kmod-switch-rtl837x",
   "kmod-phy-rtl8261d", "swconfig", "mtwifi-cfg", "wifi-dats-mt7992",
   "block-mount", "kmod-fs-ext4", "kmod-usb3", "kmod-usb-xhci-mtk", "kmod-usb-storage",
   "kmod-usb-storage-uas", "e2fsprogs", "dnsmasq-full", "luci-app-passwall",
-  "sing-box", "xray-core",
+  "sing-box",
+  "ddns-scripts", "ddns-scripts-services", "ddns-scripts-aliyun",
+  "luci-app-ddns", "luci-i18n-ddns-zh-cn",
 ]
-features = ["zh-cn", "autocore-arm", "maofan", "ccache", "ui", "upnp", "proxy", "bpf", "tunnel"]
+features = ["zh-cn", "autocore-arm", "maofan", "ccache", "ui", "upnp", "tunnel"]
 replace = ["luci-app-passwall", "luci-i18n-passwall-zh-cn"]
 
 stable_passwall_cores = true
@@ -95,14 +97,6 @@ stable_passwall_cores = true
 repository = "https://github.com/ahuangdadada/openwrt-7dr7299-build.git"
 commit = "cc9aa52354d56587973dabb61dcbdc9d13104f9e"
 numbers = [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
-
-[profiles.7dr7299-mtk.kernel_config]
-path = "target/linux/mediatek/filogic_hwifi_a73/config-6.6"
-
-[profiles.7dr7299-mtk.kernel_config.options]
-BPF_SYSCALL = "y"
-BPF_JIT = "y"
-NET_SCH_BPF = "y"
 
 # 小米 BE6500
 [profiles.xiaomi-be6500]

@@ -54,7 +54,7 @@ directories = ["ci"]
 [golang-daed]
 repository = "https://github.com/immortalwrt/packages.git"
 commit = "25ad600a90980bed1ee76a212f9a5e42b499bb62"
-profiles = ["7dr7299-mtk", "s20p-mtk"]
+profiles = ["s20p-mtk"]
 mode = "golang-toolchain"
 version = "1.27"
 
@@ -73,12 +73,3 @@ branch = "main"
 feature = "proxy"
 mode = "nested"
 directories = ["honk", "luci-app-honk"]
-
-# Linux 6.6 compatibility core for 7DR7299 MTK; other profiles use the stable core
-[honk.linux66]
-profiles = ["7dr7299-mtk"]
-release = "linux66-2026.12.04.3"
-core_commit = "b03071fedcb8f4f2e02ca83cbb20dd908f84a0b1"
-arch = "aarch64"
-asset = "honk-core-b03071fedcb8f4f2e02ca83cbb20dd908f84a0b1-linux66-aarch64.tar.gz"
-sha256 = "db6fb471db28d9e10066e1c0296a3f9642b3cd91781888d7438e40068c33259e"
