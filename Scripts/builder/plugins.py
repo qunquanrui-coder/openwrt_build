@@ -4,6 +4,7 @@ import shutil
 import tempfile
 
 from .common import ROOT, SHA
+from .cores import OPTIONAL, recipe as core_recipe
 from .sources import checkout, resolve_refs, xray_lock
 
 
@@ -78,6 +79,8 @@ def recipe_plan(lock, tree, index):
             recipe = package.get('recipe', name) if directory == '.' else Path(directory).name
             if recipe in ('.', '..') or not re.fullmatch(r'[A-Za-z0-9_+.-]+', recipe):
                 raise ValueError('Invalid recipe: ' + recipe)
+            if recipe in lock.get("stable_cores", {}):
+                continue
             outputs = set(package.get('outputs', {}).get(recipe, [recipe]))
             candidates.append((name, directory, recipe, outputs))
     if lock.get('xray_arch'):
@@ -187,6 +190,15 @@ def integrate(lock, tree, index):
         link = plan['@xray'][0][2]
         if link:
             link.unlink()
+    for name, info in lock.get("stable_cores", {}).items():
+        # Detach only the expected feed symlink. Unknown sibling outputs must fail.
+        link = replacement_path(tree, index, name, {name}, {name, OPTIONAL[name]})
+        target = tree / "package" / name
+        target.mkdir()
+        (target / "Makefile").write_text(core_recipe(name, info))
+        if link:
+            link.unlink()
+        added.add(name)
     # Maintain the old Rust build fix without unrelated theme/download hacks.
     if "rust-host" in lock["source"].get("adaptations", []):
         for path in (tree / "feeds/packages").glob("*/rust/Makefile"):

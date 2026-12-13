@@ -9,6 +9,7 @@ import tempfile
 from .baseline import audit, delta
 from .patches import dnsmasq_version
 from .hwifi import verify_driver_output
+from .cores import verify_cores
 from .common import ROOT, file_hash, read_json, read_lock, read_plugin_lock, run, write_json
 from .config import merge_config, profile_platform, serialize_config, validate_config
 from .fingerprints import config_marker, firmware_marker, source_marker
@@ -117,6 +118,7 @@ def validate_mtk_sysupgrade(path):
 
 def manifest_summary(manifest):
     kernel = dnsmasq = None
+    cores = {}
     luci = set()
     for line in Path(manifest).read_text().splitlines():
         fields = line.split()
@@ -125,11 +127,13 @@ def manifest_summary(manifest):
         name = fields[0]
         if name == "kernel":
             kernel = fields[2]
+        elif name in ("sing-box", "xray-core"):
+            cores[name] = fields[2]
         elif name == "dnsmasq-full":
             dnsmasq = fields[2]
         elif name.startswith(("luci-app-", "luci-theme-")):
             luci.add(name)
-    return dict(kernel=kernel, dnsmasq=dnsmasq, luci=sorted(luci))
+    return dict(kernel=kernel, dnsmasq=dnsmasq, cores=cores, luci=sorted(luci))
 
 
 def release_notes(lock, identity=None, config_name="Config-*.config", manifest=None):
@@ -157,6 +161,8 @@ def release_notes(lock, identity=None, config_name="Config-*.config", manifest=N
         notes += "| 内核版本 | `" + (summary["kernel"] or "未识别") + "` |\n"
         if summary["dnsmasq"]:
             notes += "| dnsmasq-full | `" + summary["dnsmasq"] + "` |\n"
+        for core, version in sorted(summary["cores"].items()):
+            notes += f"| {core} | `{version}` |\n"
         notes += "| LuCI 应用 / 主题 | " + str(len(summary["luci"])) + " 项 |\n"
         if summary["luci"]:
             notes += ("\n<details>\n<summary>LuCI 应用与主题</summary>\n\n"
@@ -205,6 +211,8 @@ def collect(args):
     audit(lock, tree, actual, manifest)
     if profile.get("driver_patches"):
         verify_driver_output(tree, manifest)
+    if profile.get("stable_passwall_cores"):
+        verify_cores(tree, manifest, lock["stable_cores"])
     check = profile.get('image_check')
     fit_images = None
     if check == 'fit-pair':

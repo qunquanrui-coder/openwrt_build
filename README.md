@@ -14,7 +14,13 @@ TP-Link TL-7DR7299 v1 · MTK 闭源 · Linux 6.6.159 测试分支
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | TL-7DR7299 · MTK<br><sub>[padavanonly/6.6][padavan]</sub> | MT7988A · MT7992 Wi-Fi 7（BE7200）· 10G SFP+ · 闭源无线 · HNAT / WARP · TurboACC / MTK QoS | ✅ | ✅ | ✅ | ✅ | ✅ | — |
 
-`✅` 集成 · `—` 未集成。PassWall 机型统一启用 Xray、GeoView 和 Nftables 透明代理。
+`✅` 集成 · `—` 未集成。PassWall 内置 Sing-Box 和 Xray，保留 GeoView 及 Nftables 透明代理。
+
+### 双核心版本
+
+每次手动生成构建计划时，从 [SagerNet](https://github.com/SagerNet/sing-box/releases/latest) 和 [XTLS](https://github.com/XTLS/Xray-core/releases/latest) 查询官方稳定版，选择 Linux ARM64 musl 的 Sing-Box 和 ARM64 v8a 的 Xray。锁定版本、附件 ID 和 SHA-256，写入 `build-info.json` 的 `stable_cores`。如官方未提供匹配的稳定版或校验值，停止构建。
+
+PassWall 可按节点选择核心。两份程序均安装在 `/usr/bin`，无需同时运行。收集产物时核对软件包清单版本和暂存根目录内的 ARM64 可执行文件。双核心会增大镜像，刷写前需确认实际固件大小与设备分区兼容。
 
 ## 默认
 

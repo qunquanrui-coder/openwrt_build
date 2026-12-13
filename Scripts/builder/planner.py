@@ -10,6 +10,7 @@ from .common import FIRMWARE_INPUTS, NETWORK_WORKERS, ROOT, SHA, fingerprint, re
 from .config import compression_profile, config_for, defaults, merge_config, package_overrides, profile_platform
 from .fingerprints import ci_hash, firmware_fingerprint, firmware_marker, input_hash
 from .plugins import plugin_versions
+from .cores import latest_cores
 from .sources import parse_feeds, request, resolve_refs
 
 
@@ -145,6 +146,10 @@ def plan(args):
                 if arch not in ('x86_64', 'aarch64'):
                     raise ValueError('Specify a supported prebuilt_arch for ' + profile_id)
                 lock['xray_arch'] = arch
+            if profile.get("stable_passwall_cores"):
+                if platform["subtarget"] != "filogic_hwifi_a73" or lock.get("xray_arch"):
+                    raise ValueError("Stable ARM64 core recipes require the 7DR7299 MTK profile")
+                lock["stable_cores"] = latest_cores()
             lock["firmware_fingerprint"] = firmware_fingerprint(lock, shared_inputs)
             lock["fingerprint"] = fingerprint(lock)
             releases = [r for r in known if re.fullmatch(re.escape(profile_id) + r'-r\d+-\d+', r['tag_name'])]

@@ -40,6 +40,8 @@ def firmware_fingerprint(lock, shared_inputs):
                       'Scripts/Patches/ustream-ssl-partial-write-modern.patch'])
     if lock["defaults"].get("network_tuning"):
         paths.append("Scripts/Files/network-tuning.conf")
+    if "stable_cores" in lock:
+        paths.extend(["Scripts/Makefiles/passwall-arm64.mk", "Scripts/builder/cores.py"])
     if "xray_arch" in lock:
         paths.append("Scripts/Makefiles/xray-core-prebuilt.mk")
 

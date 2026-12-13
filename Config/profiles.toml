@@ -84,9 +84,12 @@ protect = [
   "kmod-phy-rtl8261d", "swconfig", "mtwifi-cfg", "wifi-dats-mt7992",
   "block-mount", "kmod-fs-ext4", "kmod-usb3", "kmod-usb-xhci-mtk", "kmod-usb-storage",
   "kmod-usb-storage-uas", "e2fsprogs", "dnsmasq-full", "luci-app-passwall",
+  "sing-box", "xray-core",
 ]
 features = ["zh-cn", "autocore-arm", "maofan", "ccache", "ui", "upnp", "proxy", "bpf", "tunnel"]
 replace = ["luci-app-passwall", "luci-i18n-passwall-zh-cn"]
+
+stable_passwall_cores = true
 
 [profiles.7dr7299-mtk.driver_patches]
 repository = "https://github.com/ahuangdadada/openwrt-7dr7299-build.git"

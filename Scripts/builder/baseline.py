@@ -4,6 +4,7 @@ import re
 import tempfile
 
 from .sources import checkout
+from .cores import OPTIONAL
 from .common import ROOT, read_json, run, write_json
 from .config import merge_config, serialize_config, validate_config
 
@@ -188,6 +189,16 @@ def audit(lock, tree, content, manifest=None):
     replaced = {k for k, src in record['sources'].items() if k in index and index[k]['source'] != src}
     authorized = set(profile.get('replace', []))
     disappeared = record['sources'].keys() - index.keys()
+    optional = set()
+    for name in lock.get("stable_cores", {}):
+        if name in record["sources"]:
+            authorized.add(name)
+            sibling = OPTIONAL[name]
+            if (record["sources"].get(sibling) == record["sources"][name]
+                    and sibling not in before):
+                optional.add(sibling)
+        if index.get(name, {}).get("source") != f"package/{name}/Makefile":
+            raise ValueError("Stable core recipe not selected: " + name)
     abis = {name: meta['abi'] for name, meta in index.items() if meta['abi'] and name in after}
     missing = {k for k in protected if after.get(k) != 'y'}
     report = dict(abis=abis, disappeared=sorted(disappeared), unapplied=sorted(authorized - replaced),
@@ -208,7 +219,7 @@ def audit(lock, tree, content, manifest=None):
     problems = {'unexpected removal/downgrade': lost - allowed,
                 'unexpected replacement': replaced - authorized,
                 'replacement not applied': authorized - replaced,
-                'lost recipe outputs': disappeared,
+                'lost recipe outputs': disappeared - optional,
                 'missing protected or installed packages': missing}
     errors = [title + ': ' + ', '.join(sorted(names)) for title, names in problems.items() if names]
     if errors:
