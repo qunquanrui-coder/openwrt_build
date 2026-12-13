@@ -69,7 +69,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("check")
     p = sub.add_parser("plan")
-    p.add_argument("--profile", default="all")
+    p.add_argument("--profile", default="7dr7299-mtk")
     p.add_argument("--commit")
     p.add_argument("--packages", default="")
     p.add_argument("--kernel-compression", choices=("profile", "lzma", "gzip"), default="profile")

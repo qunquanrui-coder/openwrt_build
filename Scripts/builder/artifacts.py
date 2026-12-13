@@ -7,6 +7,7 @@ import tarfile
 import tempfile
 
 from .baseline import audit, delta
+from .patches import dnsmasq_version
 from .common import ROOT, file_hash, read_json, read_lock, read_plugin_lock, run, write_json
 from .config import merge_config, profile_platform, serialize_config, validate_config
 from .fingerprints import config_marker, firmware_marker, source_marker
@@ -36,6 +37,10 @@ def image_manifest(target, profile, profile_id=None, platform=None):
 
 def validate_image_packages(target, profile, profile_id=None, platform=None):
     manifest = image_manifest(target, profile, profile_id, platform)
+    if profile_id == "7dr7299-mtk":
+        version = manifest_summary(manifest)["dnsmasq"]
+        if not version or dnsmasq_version(version) < (2, 93):
+            raise ValueError("Expected dnsmasq-full >= 2.93 in the firmware manifest")
     print("Package manifest found: " + manifest.name)
     return manifest
 
@@ -110,7 +115,7 @@ def validate_mtk_sysupgrade(path):
 
 
 def manifest_summary(manifest):
-    kernel = None
+    kernel = dnsmasq = None
     luci = set()
     for line in Path(manifest).read_text().splitlines():
         fields = line.split()
@@ -119,9 +124,11 @@ def manifest_summary(manifest):
         name = fields[0]
         if name == "kernel":
             kernel = fields[2]
+        elif name == "dnsmasq-full":
+            dnsmasq = fields[2]
         elif name.startswith(("luci-app-", "luci-theme-")):
             luci.add(name)
-    return dict(kernel=kernel, luci=sorted(luci))
+    return dict(kernel=kernel, dnsmasq=dnsmasq, luci=sorted(luci))
 
 
 def release_notes(lock, identity=None, config_name="Config-*.config", manifest=None):
@@ -147,6 +154,8 @@ def release_notes(lock, identity=None, config_name="Config-*.config", manifest=N
         summary = manifest_summary(manifest)
         notes += "\n### 固件摘要\n\n| 项目 | 内容 |\n| :--- | :--- |\n"
         notes += "| 内核版本 | `" + (summary["kernel"] or "未识别") + "` |\n"
+        if summary["dnsmasq"]:
+            notes += "| dnsmasq-full | `" + summary["dnsmasq"] + "` |\n"
         notes += "| LuCI 应用 / 主题 | " + str(len(summary["luci"])) + " 项 |\n"
         if summary["luci"]:
             notes += ("\n<details>\n<summary>LuCI 应用与主题</summary>\n\n"

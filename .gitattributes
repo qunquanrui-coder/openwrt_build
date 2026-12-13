@@ -1,1 +1,2 @@
 * text=auto eol=lf
+Scripts/Patches/dnsmasq-2.93.diff -whitespace

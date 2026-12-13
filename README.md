@@ -2,9 +2,9 @@
 
 # ImmortalWrt Build
 
-多机型固件自动构建 · 独立发布
+TP-Link TL-7DR7299 v1 · MTK 闭源驱动 · 手动构建
 
-[下载固件](https://github.com/WoChen5770/openwrt_build/releases) · [在线构建](https://github.com/WoChen5770/openwrt_build/actions/workflows/build.yml) · [仓库检查](https://github.com/WoChen5770/openwrt_build/actions/workflows/check.yml)
+[下载固件](https://github.com/qunquanrui-coder/openwrt_build/releases) · [在线构建](https://github.com/qunquanrui-coder/openwrt_build/actions/workflows/build.yml) · [仓库检查](https://github.com/qunquanrui-coder/openwrt_build/actions/workflows/check.yml)
 
 </div>
 
@@ -12,16 +12,7 @@
 
 | 机型 | 特性 | PassWall | daed | honk | EasyTier | AdGuard Home | usteer |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| x86-64<br><sub>[VIKINGYFY/owrt][viking]</sub> | x86-64 · BIOS / UEFI · VMDK · 无 Wi-Fi | ✅ | ✅ | ✅ | ✅ | ✅ | — |
-| TL-7DR7299 · MT76<br><sub>[VIKINGYFY/owrt][viking]</sub> | MT7988A · MT7992 Wi-Fi 7（BE7200）· 10G SFP+ · 开源无线 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | TL-7DR7299 · MTK<br><sub>[padavanonly/6.6][padavan]</sub> | MT7988A · MT7992 Wi-Fi 7（BE7200）· 10G SFP+ · 闭源无线 · HNAT / WARP · TurboACC / eQoS | ✅ | ✅ | ✅ | ✅ | ✅ | — |
-| Xiaomi BE6500<br><sub>[VIKINGYFY/owrt][viking]</sub> | IPQ5312 · QCA8386 · QCN9274 ath12k 开源无线 · PPE | — | — | — | — | — | ✅ |
-| Tenda BE12 Pro<br><sub>[VIKINGYFY/owrt][viking]</sub> | MT7987A · MT7992 Wi-Fi 7 · 开源无线 | — | — | — | — | — | ✅ |
-| S20P · MT76<br><sub>[VIKINGYFY/owrt][viking]</sub> | MT7986A · 开源无线 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| S20P · MTK<br><sub>[chasey-dev/25.12][chasey]</sub> | MT7986A · 闭源无线 · HNAT / WARP | ✅ | ✅ | ✅ | ✅ | ✅ | — |
-| JDCloud RE-CS-06<br><sub>[VIKINGYFY/owrt][viking]</sub> | IPQ5322 · QCA8386 · QCN9274 ath12k 开源无线 · PPE · eMMC · LZMA / FIT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Youhua PT1500-H01<br><sub>[crysister/rtl9617c][rtl]</sub> | RTL9617C · 10G PON · 1×2.5G + 3×GE · ONU / PE 管理 · 无 Wi-Fi / FXS | ✅ | ✅ | ✅ | ✅ | ✅ | — |
-| ZTE ZXHN G7615 v1<br><sub>[fxfall/ZWRT][zwrt]</sub> | ZX279132 · 10G PON · 1×2.5G + 3×1G · MT7916 Wi-Fi 6（当前禁用）· LZMA / FIT | ✅ | ✅ | ✅ | ✅ | ✅ | — |
 
 `✅` 集成 · `—` 未集成。PassWall 机型统一启用 Xray、GeoView 和 Nftables 透明代理。
 
@@ -34,8 +25,9 @@
 
 ## 使用
 
-- **手动构建**：Actions 选机型或 `all`；`validate_only=true` 只校验，不编译不发布
-- **自动构建**：每日 01:58 检查源码 / 插件 / 配置，有变化才构建；02:30 兜底清理
+- **手动构建** 仅支持 `7dr7299-mtk`。在 Actions 中手动运行 Build firmware。勾选 `validate_only` 可只校验配置。
+- 已关闭定时编译。推送代码只做仓库检查。
+- **Dnsmasq** 对已核对的旧版配方应用 [ImmortalWrt 24.10 的 2.93 配方](https://github.com/immortalwrt/immortalwrt/tree/24a662bd8309844ccf51aba419de4978f4de3876/package/network/services/dnsmasq)。上游达到 2.93 时保留上游版本。如果旧版补丁集改变，构建会停止以便复核。发布前检查清单中的 `dnsmasq-full` 版本。
 - **发布**：除 `validate_only=true` 外，所有构建都会发布成功机型的 Release，每机型保留 1 个
 - **缓存**：ccache + host / toolchain 按兼容组共享，hostpkg 按机型独立
 
@@ -57,7 +49,7 @@
 
 ```bash
 python3 Scripts/build.py check
-python3 Scripts/build.py plan --profile x86-64 --force
+python3 Scripts/build.py plan --profile 7dr7299-mtk --force
 ```
 
 编译需在 Linux 上进行，详见 `python3 Scripts/build.py --help`。

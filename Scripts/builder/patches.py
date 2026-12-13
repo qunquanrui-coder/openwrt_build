@@ -27,6 +27,35 @@ def makefile_value(content, name, filename="ustream-ssl Makefile"):
     return match.group(1).strip()
 
 
+def dnsmasq_version(value):
+    match = re.fullmatch(r"(?:[0-9]+:)?([0-9]+)\.([0-9]+)(?:\.[0-9]+)*(?:-r?[0-9]+)?", value)
+    if not match:
+        raise ValueError("Unexpected dnsmasq version: " + value)
+    return tuple(map(int, match.groups()))
+
+
+def prepare_dnsmasq(tree):
+    # Recipe delta from padavanonly 60d2c1e to immortalwrt/immortalwrt
+    # 24a662bd8309844ccf51aba419de4978f4de3876 (openwrt-24.10).
+    recipe = tree / "package/network/services/dnsmasq"
+    makefile = recipe / "Makefile"
+    def version():
+        return makefile_value(makefile.read_text(), "PKG_UPSTREAM_VERSION", str(makefile))
+
+    if dnsmasq_version(version()) >= (2, 93):
+        print("Using upstream dnsmasq " + version())
+        return
+    # Reject unknown patch sets instead of deleting new downstream fixes.
+    base = run("git", "rev-parse", "HEAD:package/network/services/dnsmasq", cwd=tree)
+    if base != "c735b408dfe8fad1376d4c17669b164e689a2c84":
+        raise ValueError("Unreviewed dnsmasq recipe below 2.93; refresh the backport")
+    patch = ROOT / "Scripts/Patches/dnsmasq-2.93.diff"
+    run("git", "apply", "--whitespace=nowarn", str(patch), cwd=tree)
+    if version() != "2.93":
+        raise ValueError("Unexpected dnsmasq backport version")
+    print("Applied ImmortalWrt 24.10 dnsmasq 2.93 recipe")
+
+
 def c_function_body(source, name):
     match = re.search(r"(?ms)^static int " + re.escape(name) + r"\([^\n]*\)\s*\n\{(.*?)^\}", source)
     if not match:

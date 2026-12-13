@@ -1,14 +1,9 @@
 name: Build firmware
-run-name: ${{ inputs.validate_only && 'Validate firmware' || 'Build firmware' }} / ${{ inputs.profile || 'all' }}
+run-name: ${{ inputs.validate_only && 'Validate firmware' || 'Build firmware' }} / 7dr7299-mtk
 
 on:
   workflow_dispatch:
     inputs:
-      profile:
-        description: 编译机型
-        type: choice
-        default: all
-        options: [all, xiaomi-be6500, tenda-be12-pro, s20p-mt76, s20p-mtk, jdcloud-re-cs-06, x86-64, 7dr7299-mt76, 7dr7299-mtk, youhua-pt1500-h01, zte-g7615]
       source_commit:
         description: 可选上游完整提交 SHA（仅单机型）
         type: string
@@ -25,9 +20,6 @@ on:
         description: 只校验锁定源码、插件与 defconfig，不编译或发布
         type: boolean
         default: false
-  schedule:
-    # GitHub Actions schedules use UTC: 17:58 UTC is 01:58 in Beijing.
-    - cron: '58 17 * * *'
 
 permissions:
   contents: read
@@ -50,7 +42,7 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          PROFILE: ${{ inputs.profile || 'all' }}
+          PROFILE: 7dr7299-mtk
           SOURCE_COMMIT: ${{ inputs.source_commit }}
           FORCE: ${{ inputs.force }}
           EVENT_NAME: ${{ github.event_name }}
@@ -260,7 +252,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_RUN_ID: ${{ github.run_id }}
-          PROFILE: ${{ inputs.profile || 'all' }}
+          PROFILE: 7dr7299-mtk
         run: python3 Scripts/release.py plan
   publish:
     name: ${{ matrix.profile }} / publish

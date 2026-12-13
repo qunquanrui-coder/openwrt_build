@@ -7,7 +7,7 @@ from .common import ROOT, fingerprint, read_lock, run, write_json
 from .config import validate_config
 from .defaults import apply_defaults, customize_luci
 from .fingerprints import ci_hash
-from .patches import apply_kernel_config, apply_source_patches, apply_ustream_ssl_write_patch
+from .patches import apply_kernel_config, apply_source_patches, apply_ustream_ssl_write_patch, prepare_dnsmasq
 from .plugins import integrate
 
 
@@ -35,6 +35,8 @@ def prepare(args):
         f"{feed['kind']} {feed['name']} {feed['repository']}^{feed['commit']}\n"
         for feed in lock["source"]["feeds"]
     ))
+    if lock["profile_id"] == "7dr7299-mtk":
+        prepare_dnsmasq(tree)
     run("./scripts/feeds", "update", "-a", cwd=tree)
     for feed in lock["source"]["feeds"]:
         actual = run("git", "-C", str(tree / "feeds" / feed["name"]), "rev-parse", "HEAD")

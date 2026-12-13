@@ -32,6 +32,8 @@ def ci_hash():
 
 def firmware_fingerprint(lock, shared_inputs):
     paths = list(lock["profile"].get("patches", []))
+    if lock["profile_id"] == "7dr7299-mtk":
+        paths.append("Scripts/Patches/dnsmasq-2.93.diff")
     paths.extend('Scripts/uci-defaults/' + name for name in lock['defaults']['uci_scripts'])
     if 'ustream-ssl' in lock['source'].get('adaptations', []):
         paths.extend(['Scripts/Patches/ustream-ssl-partial-write.patch',
