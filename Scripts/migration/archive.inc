@@ -7,14 +7,14 @@ state=$cfg/etc/mtk-migration
 mkdir -p "$state" "$cfg/etc/config"
 chmod 755 "$cfg/etc" "$cfg/etc/config"
 for key in network wireless system dhcp firewall dropbear ddns passwall passwall_server \
-           luci rpcd uhttpd upnpd easytier AdGuardHome adguardhome ttyd turboacc maofan rtl837x mtk-qos mtk_qos mtkhqos; do
+           luci rpcd uhttpd upnpd easytier AdGuardHome adguardhome ttyd turboacc maofan rtl837x mtk-qos mtk_qos mtkhqos smartdns; do
     if [ -f "/etc/config/$key" ]; then cp -p "/etc/config/$key" "$cfg/etc/config/"; fi
 done
 for key in network wireless system dhcp firewall ddns passwall; do
     [ -s "$cfg/etc/config/$key" ] || fail "missing $key"
     uci -q export "$key" >/dev/null || fail "invalid $key"
 done
-for item in shadow passwd group hosts dropbear dnsmasq.conf passwall easytier \
+for item in shadow passwd group hosts dropbear dnsmasq.conf passwall easytier smartdns \
             AdGuardHome.yaml adguardhome.yaml \
             uhttpd.key uhttpd.crt crontabs rc.local nftables.d/10-custom-filter-chains.nft nftables.d/95-chat-media.nft; do
     if [ -e "/etc/$item" ]; then
@@ -32,7 +32,7 @@ hash /etc/openclash/core/clash_meta > "$state/mihomo.sha256"
 hash /etc/config/openclash > "$state/openclash.sha256"
 echo "$id" > "$state/id"
 # Capture service enablement independently of package defaults.
-for svc in ddns passwall passwall_server easytier adguardhome AdGuardHome mtk_qos mtkhqos turboacc ttyd upnpd; do
+for svc in ddns passwall passwall_server easytier adguardhome AdGuardHome mtk_qos mtkhqos turboacc ttyd upnpd smartdns; do
     if [ -x "/etc/init.d/$svc" ]; then
         if "/etc/init.d/$svc" enabled; then echo enable; else echo disable; fi > "$state/$svc"
     fi

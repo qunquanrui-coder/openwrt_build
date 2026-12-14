@@ -145,7 +145,7 @@ reboot() { echo reboot >> boots; }
     put(root / "sys/class/ubi/ubi0_0/usable_eb_size", "126976")
     put(usb / "upper/usr/bin/old-core")
     put(usb / "work/old-work")
-    for key in "network wireless dhcp firewall system ddns passwall fstab openclash".split():
+    for key in "network wireless dhcp firewall system ddns passwall fstab openclash smartdns".split():
         put(root / "etc/config" / key, "saved-" + key)
     put(root / "etc/shadow")
     put(root / "etc/AdGuardHome.yaml", "http:\n  address: 0.0.0.0:3000\n")
@@ -153,7 +153,8 @@ reboot() { echo reboot >> boots; }
     put(root / "usr/bin/sing-box", "#!/bin/sh\nexit 0\n")
     for name in ["passwall", "openclash", "mtk_qos", "turboacc"]:
         put(root / "etc/init.d" / name, "#!/bin/sh\nexit 0\n")
-    put(root / "etc/init.d/adguardhome", "#!/bin/sh\n[ \"$1\" = enabled ] && exit 1\nexit 0\n")
+    for name in ["adguardhome", "smartdns"]:
+        put(root / "etc/init.d" / name, "#!/bin/sh\n[ \"$1\" = enabled ] && exit 1\nexit 0\n")
     for idx, old_id in enumerate((
         "11111111-1111-1111-1111-111111111111",
         "22222222-2222-2222-2222-222222222222",
@@ -238,9 +239,11 @@ fi
     assert "saved-fstab" not in (root / "etc/config/fstab").read_text()
     assert (root / "etc/mtk-migration/fstab").read_text() == "saved-fstab"
     assert (root / "etc/mtk-migration/adguardhome").read_text().strip() == "disable"
+    assert (root / "etc/mtk-migration/smartdns").read_text().strip() == "disable"
     assert (root / "etc/mtk-migration/mtk_qos").read_text().strip() == "enable"
     assert (root / "etc/mtk-migration/turboacc").read_text().strip() == "enable"
     assert (root / "etc/AdGuardHome.yaml").read_text() == "http:\n  address: 0.0.0.0:3000\n"
+    assert (root / "etc/config/smartdns").read_text() == "saved-smartdns"
     assert (root / "etc/config/ddns").read_text() == "saved-ddns"
     assert not (root / "etc/config/openclash").exists()
     shutil.copytree(root / "etc", usb / "upper/etc")

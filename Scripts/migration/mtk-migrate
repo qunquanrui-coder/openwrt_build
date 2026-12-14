@@ -82,7 +82,7 @@ if [ "$phase" = prepare ]; then
     for entry in upper work; do
         [ -d "$usb/$entry" ] && [ ! -L "$usb/$entry" ] || fail "invalid $entry"
     done
-    for svc in ddns passwall passwall_server easytier adguardhome AdGuardHome mtk_qos mtkhqos turboacc ttyd upnpd; do
+    for svc in ddns passwall passwall_server easytier adguardhome AdGuardHome mtk_qos mtkhqos turboacc ttyd upnpd smartdns; do
         if [ -f "$state/$svc" ] && [ -x "/etc/init.d/$svc" ]; then
             case "$(cat "$state/$svc")" in
                 enable) "/etc/init.d/$svc" enable ;;

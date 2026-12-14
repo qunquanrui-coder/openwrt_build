@@ -20,7 +20,7 @@ PLUGINS = {
     'easytier': ['easytier', 'luci-app-easytier'],
 }
 FEEDS = {
-    'packages': ['net/' + n for n in ('adguardhome', 'chinadns-ng', 'ddns-scripts', 'geoview')],
+    'packages': ['net/' + n for n in ('adguardhome', 'chinadns-ng', 'ddns-scripts', 'geoview', 'smartdns')],
     'luci': ['applications/luci-app-' + n for n in ('cpufreq', 'ddns', 'firewall', 'package-manager', 'ttyd', 'upnp')]
             + ['modules/luci-' + n for n in ('base', 'mod-status', 'mod-system', 'mod-network')],
 }
