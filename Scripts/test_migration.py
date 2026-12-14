@@ -24,7 +24,7 @@ def put(path, data="test\n"):
     path.chmod(0o755)
 
 
-def test(tmp):
+def test(tmp, web):
     root = Path(tmp).resolve()
     # Use relative test paths anchored to the shell's working directory.
     tree = root / "source"
@@ -44,11 +44,13 @@ def test(tmp):
     image = "test-squashfs-sysupgrade-7dr7299-mtk.itb"
     put(out / image)
     ipk = b"stub opkg payload"
-    with patch.object(m, "request", return_value=ipk), patch.object(m, "DIGEST", hashlib.sha256(ipk).hexdigest()), \
+    with patch.object(m, "verify_web"), patch.object(m, "request", return_value=ipk), patch.object(m, "DIGEST", hashlib.sha256(ipk).hexdigest()), \
             patch.object(Path, "is_symlink", lambda p: p.name == "S98mtk-migrate"):
+        put(fs / "usr/libexec/mtk-web", m.render("web.sh"))
         m.collect_migration(tree, out, [image])
     for script in [out / "upgrade-7299.sh", *m.FILES.glob("*")]:
-        subprocess.run([SHELL, "-n", str(script)], check=True)
+        if script.suffix != ".uc":
+            subprocess.run([SHELL, "-n", str(script)], check=True)
     cwd = subprocess.check_output([SHELL, "-c", "pwd -P"], cwd=root, text=True).strip()
     assert re.fullmatch(r"[/A-Za-z0-9_.-]+", cwd)
     vendor = """#!/bin/sh
@@ -73,6 +75,8 @@ cp "$2" backup.tgz
                       text, flags=re.M)
         # Never call real service, mount, upgrade or reboot commands.
         mock = """
+fwtool() { cat "$3"; }
+jsonfilter() { cat; }
 id() { echo 0; }
 uname() { echo 6.6.159; }
 block() { cat mock-device; }
@@ -156,7 +160,51 @@ reboot() { echo reboot >> boots; }
     device(JOB)
     check(upgrade + ["--upgrade"], False)
     device(USB)
-    check(upgrade + ["--upgrade"])
+    if web:
+        # Exercise the real sysupgrade insertion and backup, with no flash command.
+        original = """: /usr/libexec/validate_firmware_image
+IMAGE=$PWD/tmp/firmware.bin
+SAVE_CONFIG=$1
+TEST=$2
+FORCE=$3
+CONF_IMAGE=
+SAVE_OVERLAY=0
+SKIP_UNCHANGED=0
+SAVE_INSTALLED_PKGS=0
+if [ -n "$CONF_IMAGE" ]; then
+    cp "$CONF_IMAGE" backup.tgz
+else
+    touch bypass
+fi
+"""
+        hook = m.patch_sysupgrade(original)
+        hook = hook.replace('/bin/sh /usr/libexec/mtk-web', 'sh ./web.sh')
+        hook = hook.replace('IMAGE=$PWD/tmp/firmware.bin', 'IMAGE=/tmp/firmware.bin')
+        put(root / "hook.sh", hook)
+        script(root / "hook.sh")
+        with patch.object(m, "DIGEST", hashlib.sha256(ipk).hexdigest()):
+            put(root / "web.sh", m.render("web.sh"))
+        script(root / "web.sh")
+        put(state / "phase", "done")
+        put(state / "uuid", USB)
+        put(state / "id", USB)
+        cache = usb / (".mtk-migrate-" + USB) / "openclash.ipk"
+        put(cache, "bad")
+        put(root / "tmp/firmware.bin", "old")
+        cmd = ["hook.sh", "1", "1", "0"]
+        check(cmd, False)
+        cache.write_bytes(ipk)
+        check(cmd, False)  # unmarked old image
+        put(root / "tmp/firmware.bin", m.MARKER)
+        check(cmd)
+        check(["hook.sh", "1", "0", "1"], False)
+        assert not (root / "bypass").exists()
+        check(["hook.sh", "0", "0", "0"])
+        assert (root / "bypass").exists()
+        assert not (usb / job).exists() and not (root / "backup.tgz").exists()
+        check(["hook.sh", "1", "0", "0"])
+    else:
+        check(upgrade + ["--upgrade"])
     assert (root / "backup.tgz").is_file()
     assert stub.read_text() == vendor
     old = root / "mnt/sdb1"
@@ -213,5 +261,6 @@ reboot() { echo reboot >> boots; }
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory(dir=".") as tmp:
-        test(tmp)
+    for web in (False, True):
+        with tempfile.TemporaryDirectory(dir=".") as tmp:
+            test(tmp, web)

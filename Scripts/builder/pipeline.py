@@ -9,7 +9,7 @@ from .defaults import apply_defaults, customize_luci
 from .fingerprints import ci_hash
 from .patches import apply_kernel_config, apply_source_patches, apply_ustream_ssl_write_patch, prepare_dnsmasq
 from .plugins import integrate
-from .migration import stage_migration
+from .migration import stage_migration, stage_web
 from .hwifi import stage_driver_patches
 
 
@@ -71,6 +71,7 @@ def prepare(args):
                    lock["defaults"].get("wireless", True), project_overlay=True, added=added)
     if lock["profile"].get("usb_migration"):
         stage_migration(tree)
+        stage_web(tree)
     profile_patches = lock["profile"].get("patches", [])
     apply_source_patches(tree, profile_patches)
     if "ustream-ssl" in adaptations:
