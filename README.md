@@ -16,6 +16,19 @@ TP-Link TL-7DR7299 v1 · MTK 闭源 · Linux 6.6.159 测试分支
 
 `✅` 集成 · `—` 未集成。PassWall 只内置 Sing-Box，保留 GeoView 和 Nftables 透明代理。未选入 Daed、Honk 和 Xray。
 
+### 保留配置升级与 U 盘迁移（实验功能）
+
+仅用于 TL-7DR7299 v1 的 MTK 分支。旧系统须已将单个 ext4 分区按 UUID 挂载到 `/overlay`，挂载项名为 `fstab.extroot`，OpenClash 0.48.002 已关闭且保留 Mihomo 核心。普通网页的“保留配置”不会生成迁移所需的文件。
+
+1. 先把旧固件、路由器配置和 U 盘数据另存到可信设备，确认可以救援。保持供电和 U 盘连接。
+2. 在旧路由器上执行 `mkdir -m 700 /tmp/mtk7299`，从同一次可信构建复制 `*squashfs-sysupgrade-*.itb`、`upgrade-7299.sh` 和 `luci-app-openclash_0.48.002_all.ipk` 到该目录，保留原文件名。核对发布校验值。
+3. 执行 `sh /tmp/mtk7299/upgrade-7299.sh --check`。默认只检查，要求内部空间估算至少余 16 MiB，U 盘至少余 512 MiB。失败请停止，不要强刷。
+4. 仅在决定写入固件后执行 `sh /tmp/mtk7299/upgrade-7299.sh --upgrade`。这会在本机备份、调用 sysupgrade 并断网重启。首次启动从内部闪存准备新的可写层，成功后再自动重启一次。确认 U 盘已接管后才离线安装 OpenClash 并恢复配置、订阅和核心。保留 OpenClash 关闭状态和 PassWall 原启动设置。
+
+迁移清单涵盖网络、无线、DHCP、防火墙、登录、DDNS 和 PassWall 等，详见 [升级脚本](Scripts/migration/upgrade.sh)。不会沿用旧内核模块、软件包数据库或任意第三方软件。构建只用仓库默认值，默认无线密码会公开。请勿填入个人密码。迁移产生的备份含明文密钥和订阅，不要上传或共享 U 盘备份目录。
+
+升级后用 `df -h /overlay` 核对 U 盘，用 `cat /etc/mtk-migration/phase` 确认状态为 `done`，用 `opkg status luci-app-openclash` 核对安装，并实际测试网络与代理。异常时查看 `logread -e mtk-migrate`。若处于 `fallback`，系统正使用内部闪存。若在切换时断电，先检查 U 盘根目录下 `.mtk-migrate-*/previous/` 的旧 upper 和 work，不要盲目重复升级。脚本不会格式化 U 盘，也不会自动回刷旧固件。
+
 ### 动态 DNS
 
 内置 OpenWrt 动态 DNS 客户端、服务商列表、阿里云扩展及 LuCI 中文界面。域名、AccessKey 和密钥在设备上设置，仓库不包含个人 DDNS 配置。请勿将路由器备份上传到仓库。
@@ -67,7 +80,7 @@ python3 Scripts/build.py plan --profile 7dr7299-mtk --force
 ## 注意
 
 - 构建以上游板级默认配置为基线，只叠加机型差异；未授权的包移除或替换会直接失败。
-- 本分支尚未经过真机测试。刷写前核对分区与恢复方式，备份内部配置和 U 盘。旧版 6.6.94 的内核模块不能直接复用，建议使用新的 extroot 并按需迁移配置。
+- 本分支尚未经过真机测试。刷写前核对分区与恢复方式，备份内部配置和 U 盘。旧版 6.6.94 的内核模块不能直接复用，使用下方专用脚本可在原 U 盘上创建新系统的可写层。
 - `recovery.itb` 用于恢复环境。首次登录请修改默认密码。
 
 [padavan]: https://github.com/padavanonly/immortalwrt-mt798x-6.6/tree/07525c987cf7d91227c5223b1f8a9dac033c7580

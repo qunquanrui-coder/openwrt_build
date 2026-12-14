@@ -1,0 +1,8 @@
+#!/bin/sh /etc/rc.common
+START=98
+
+boot() {
+    [ -f /etc/mtk-migration/phase ] || return 0
+    /bin/sh /rom/usr/libexec/mtk-migrate || logger -t mtk-migrate "Check logread and /etc/mtk-migration/phase"
+    return 0
+}

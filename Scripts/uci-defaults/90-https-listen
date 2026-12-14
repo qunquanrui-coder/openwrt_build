@@ -1,5 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
+# Respect settings restored by the dedicated USB migration.
+[ ! -e /etc/mtk-migration/phase ] || exit 0
 # Copyright (C) 2026 VIKINGYFY
 # 固件首次开机自动执行：为 uhttpd 保留 HTTPS 监听，不强制 HTTP 跳转
 # 不改写 redirect_https：全新配置沿用上游默认 0，保留用户手动设置。

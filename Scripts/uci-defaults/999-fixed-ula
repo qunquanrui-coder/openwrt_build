@@ -1,5 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
+# Respect settings restored by the dedicated USB migration.
+[ ! -e /etc/mtk-migration/phase ] || exit 0
 # 在上游 991_set-network.sh 之后执行，避免固定 ULA 被其删除。
 # 全新刷机和保留配置升级后都使用此固定值；不修改其他网络选项。
 

@@ -85,6 +85,9 @@ protect = [
   "block-mount", "kmod-fs-ext4", "kmod-usb3", "kmod-usb-xhci-mtk", "kmod-usb-storage",
   "kmod-usb-storage-uas", "e2fsprogs", "dnsmasq-full", "luci-app-passwall",
   "sing-box",
+  # OpenClash itself stays on USB. Its dependencies must match this firmware.
+  "opkg", "bash", "curl", "ca-bundle", "ip-full", "ruby", "ruby-yaml", "kmod-tun",
+  "unzip", "luci-compat", "kmod-nft-tproxy", "kmod-nft-socket", "tar",
   "ddns-scripts", "ddns-scripts-services", "ddns-scripts-aliyun",
   "luci-app-ddns", "luci-i18n-ddns-zh-cn",
 ]
@@ -92,6 +95,7 @@ features = ["zh-cn", "autocore-arm", "maofan", "ccache", "ui", "upnp", "tunnel"]
 replace = ["luci-app-passwall", "luci-i18n-passwall-zh-cn"]
 
 stable_passwall_cores = true
+usb_migration = true
 
 [profiles.7dr7299-mtk.driver_patches]
 repository = "https://github.com/ahuangdadada/openwrt-7dr7299-build.git"

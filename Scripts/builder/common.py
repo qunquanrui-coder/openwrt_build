@@ -15,7 +15,7 @@ FIRMWARE_INPUTS = (
     ".gitattributes", "Scripts/builder/common.py", "Scripts/builder/config.py",
     "Scripts/builder/plugins.py", "Scripts/builder/defaults.py", "Scripts/builder/patches.py",
     "Scripts/builder/baseline.py", "Scripts/builder/pipeline.py", "Scripts/builder/sources.py",
-    "Scripts/builder/hwifi.py", "Scripts/compile.sh", "Scripts/install-dependencies.sh",
+    "Scripts/builder/hwifi.py", "Scripts/builder/migration.py", "Scripts/migration", "Scripts/compile.sh", "Scripts/install-dependencies.sh",
 )
 
 
