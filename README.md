@@ -68,6 +68,8 @@ MaoFan 主页逐口查询交换机链路，避免全量读取导致管理后台�
 
 从 2026 年 12 月 17 日起，每三天北京时间 03:17 检查一次。GitHub 每日唤醒日历任务，非检查日跳过。实际运行可能有排队延迟。以最近成功发布的插件指纹为准，首次对照构建 49191100765。跟踪 PassWall、MaoFan、EasyTier、AdGuard Home、部分 LuCI 和 packages 目录（含 DDNS）、Sing-Box 稳定版以及 OpenClash 稳定版（USB 离线 IPK）。目录内容变化也会触发，内核和无线驱动仍固定。
 
+同一检查周期会顺带监测上游 7DR7299 网卡/无线驱动源码（`padavanonly` PR #446 及主分支 `package/mtk/drivers`）和驱动补丁仓（`ahuangdadada` `patches/`）。检测到新提交时，自动在仓库创建或更新提醒 Issue（同一状态不重复打扰），不会自动盲换内核或无线驱动。
+
 有变化才编译，校验通过后发布到 Releases。不会自动刷机。构建逐项比对最终 ITB 中的迁移脚本、LuCI 上传页面、主页链路查询和 PCE 模块。这些检查无法代替真机升级验证。请勿把路由器备份、密钥或订阅提交到仓库。
 
 在 Actions 的 Build firmware 选择 main，勾选 check_updates_only 可模拟更新检测。validate_only 只验证源码、补丁和配置。手动构建需取消两项勾选。

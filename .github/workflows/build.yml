@@ -40,6 +40,27 @@ jobs:
         run: |
           due=$(PYTHONPATH=Scripts python3 -m builder.updates)
           echo "due=$due" >> "$GITHUB_OUTPUT"
+  driver-watch:
+    name: Check 7299 driver updates
+    needs: calendar
+    if: (github.event_name == 'schedule' && needs.calendar.outputs.due == 'yes') || inputs.check_updates_only == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check upstream 7DR7299 network and Wi-Fi driver updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.check_updates_only }}
+        run: |
+          args=()
+          if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
+          python3 Scripts/driver_watch.py "${args[@]}"
   plan:
     needs: calendar
     if: github.event_name != 'schedule' || needs.calendar.outputs.due == 'yes'

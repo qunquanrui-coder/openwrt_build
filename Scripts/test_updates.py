@@ -3,6 +3,7 @@ import unittest
 from datetime import date
 from unittest.mock import patch
 
+import driver_watch as dw
 from builder import migration as m, updates as u
 
 
@@ -74,6 +75,46 @@ class UpdateTest(unittest.TestCase):
         for bad in (raw, fixed + 'command("swconfig dev switch0 show");', fixed.replace("get link", "show")):
             with self.assertRaises(ValueError):
                 m.verify_snapshot(bad)
+
+    def test_driver_watch_notify(self):
+        info = {
+            "pinned": {"source": "a"*40, "patches": "b"*40},
+            "slugs": {"padavan": "padavanonly/immortalwrt-mt798x-6.6", "patches": "ahuangdadada/openwrt-7dr7299-build"},
+            "state": {
+                "ahuang_patches": "c"*40,
+                "padavan_pr446": "d"*40,
+                "padavan_pr446_state": "open",
+                "padavan_branch_drivers": "e"*40,
+            },
+            "updates": {"ahuang_patches": True, "padavan_pr446": True, "padavan_branch_merged": False},
+            "has_updates": True,
+            "details": {
+                "pr_state": "open",
+                "pr_updated": "2026-12-09",
+                "pr_recent": [{"sha": "ddddddd", "date": "2026-12-09", "subject": "wifi fix"}],
+                "patch_recent": [{"sha": "ccccccc", "date": "2026-12-10", "subject": "017 patch"}],
+                "branch_recent": [{"sha": "eeeeeee", "date": "2026-12-08", "subject": "mtk drv"}],
+            },
+        }
+        body = dw.format_report(info)
+        self.assertEqual(dw.parse_issue_state(body), info["state"])
+
+        with patch.object(dw, "gh_json", side_effect=[{"has_issues": False}]):
+            self.assertEqual(dw.notify_issue("o/r", info), "issues-disabled")
+
+        with patch.object(dw, "gh_json", side_effect=[{"has_issues": True}, [{"number": 1, "state": "closed", "body": body}]]):
+            self.assertEqual(dw.notify_issue("o/r", info), "unchanged")
+
+        old_body = dw.format_report({**info, "state": {**info["state"], "ahuang_patches": "b"*40}})
+        with patch.object(dw, "gh_json", side_effect=[{"has_issues": True}, [{"number": 2, "state": "open", "body": old_body}]]), \
+                patch.object(dw.subprocess, "run") as run_mock:
+            self.assertEqual(dw.notify_issue("o/r", info), "updated")
+            self.assertEqual(run_mock.call_count, 2)
+
+        with patch.object(dw, "gh_json", side_effect=[{"has_issues": True}, []]), \
+                patch.object(dw.subprocess, "run") as run_mock:
+            self.assertEqual(dw.notify_issue("o/r", info), "created")
+            self.assertEqual(run_mock.call_count, 1)
 
 
 if __name__ == "__main__":
