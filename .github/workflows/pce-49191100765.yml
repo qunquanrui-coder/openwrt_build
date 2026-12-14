@@ -1,0 +1,108 @@
+name: PCE module for 7299 build 49191100765
+on:
+  push:
+    branches: [mtk-6.6.159]
+    paths: [.github/workflows/pce-49191100765.yml]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  module:
+    if: github.ref_name == 'mtk-6.6.159' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Build standalone PCE '))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      SOURCE_DIR: ${{ github.workspace }}/openwrt
+      CCACHE_DIR: ${{ github.workspace }}/openwrt/.ccache
+      CCACHE_COMPILERCHECK: content
+      LOCK: .state/7dr7299-mtk.json
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 05f4622d282b91766061da081b9c3c90f367f463
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          artifact-ids: '16708156674'
+          merge-multiple: true
+          path: .state/
+          github-token: ${{ github.token }}
+          run-id: '49191100765'
+      - name: Verify original plan and pin plugin commits
+        run: |
+          PYTHONPATH=Scripts python3 - <<'PY'
+          from builder.common import read_lock, fingerprint, write_json
+          from pathlib import Path
+          path = Path('.state/7dr7299-mtk.json')
+          lock = read_lock(path)
+          assert lock.pop('fingerprint') == '8ea65454d732fc85b1e4633a7a7d5fc064e380cbfc1914497ecd5b18660cb0cc'
+          assert lock['source']['commit'] == '07525c987cf7d91227c5223b1f8a9dac033c7580'
+          for name, sha in {
+              'maofan':'89b5af1e742555a44489b7154c128337ea28db13',
+              'luci-app-adguardhome':'41a19fecf3493a761479188985616467a742f9cf',
+              'passwall':'e4b4564e867e170708c122ab21481b4966401afd',
+              'easytier':'9c51d3f8d2bfcefd039f2ff2354c6a7674293a06'
+          }.items():
+              lock['packages'][name]['commit'] = sha
+          lock['fingerprint'] = fingerprint(lock)
+          write_json(path, lock)
+          PY
+          bash Scripts/install-dependencies.sh "$LOCK"
+          python3 Scripts/build.py checkout --source "$SOURCE_DIR" --lock "$LOCK" --commit "$(jq -r .source.commit "$LOCK")" --fingerprint "$(jq -r .fingerprint "$LOCK")"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-v2-Linux-ubuntu24-padavan-7dr7299-mediatek-filogic-hwifi-a73-49191100765-1
+      - name: Reproduce original kernel configuration and patches
+        id: config
+        run: |
+          mkdir -p logs
+          python3 Scripts/build.py prepare --source "$SOURCE_DIR" --lock "$LOCK"
+          python3 Scripts/build.py cache-plan --source "$SOURCE_DIR" --lock "$LOCK" --github-output "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        id: tools
+        with:
+          path: |
+            ${{ env.SOURCE_DIR }}/staging_dir/host
+            ${{ env.SOURCE_DIR }}/staging_dir/toolchain-*
+          key: ${{ steps.config.outputs.toolchain_key }}
+      - if: steps.tools.outputs.cache-hit == 'true'
+        run: python3 Scripts/build.py cache-refresh --source "$SOURCE_DIR"
+      - name: Prepare toolchain for standalone module
+        run: |
+          cd "$SOURCE_DIR"
+          sed -i 's/^# CONFIG_PACKAGE_kmod-pce is not set$/CONFIG_PACKAGE_kmod-pce=m/' .config
+          make defconfig
+          grep -x 'CONFIG_PACKAGE_kmod-pce=m' .config
+          grep -x 'CONFIG_PACKAGE_kmod-mediatek_hnat=y' .config
+          make -j"$(nproc)" tools/install
+          make -j"$(nproc)" toolchain/install
+      - name: Build kernel prerequisites and verify ABI
+        run: |
+          cd "$SOURCE_DIR"
+          make -j"$(nproc)" target/linux/compile || make -j1 V=s target/linux/compile
+          cat build_dir/target-*/linux-mediatek*/linux-6.6.159/.vermagic
+          grep -qx '6b65c246802359e9a24e2b7fb6f5eab8' build_dir/target-*/linux-mediatek*/linux-6.6.159/.vermagic
+      - name: Compile kmod-pce IPK only
+        run: |
+          cd "$SOURCE_DIR"
+          make -j"$(nproc)" package/mtk/drivers/pce/compile || make -j1 V=s package/mtk/drivers/pce/compile
+          mkdir ../out
+          pkg=$(find bin/targets -type f -name 'kmod-pce_*_aarch64_cortex-a53.ipk' -print -quit)
+          test -s "$pkg"
+          tar -xzOf "$pkg" ./control.tar.gz | tar -xzOf - ./control > ../out/control.txt
+          cat ../out/control.txt
+          grep -E '^Depends:.*kernel \(= *6[.]6[.]159~6b65c246802359e9a24e2b7fb6f5eab8-r1\)' ../out/control.txt
+          cp "$pkg" ../out/
+          cd ../out
+          sha256sum *.ipk > sha256sums
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: kmod-pce-7299-49191100765
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
