@@ -51,13 +51,26 @@ def test(tmp):
         subprocess.run([SHELL, "-n", str(script)], check=True)
     cwd = subprocess.check_output([SHELL, "-c", "pwd -P"], cwd=root, text=True).strip()
     assert re.fullmatch(r"[/A-Za-z0-9_.-]+", cwd)
+    vendor = """#!/bin/sh
+case "$1" in
+ -T) exit 0 ;;
+ -f) ;;
+ *) exit 1 ;;
+esac
+rmmod xhci-mtk-hcd
+cp "$2" backup.tgz
+"""
+    stub = root / "sbin/sysupgrade"
+    put(stub, vendor)
     def script(path):
         text = path.read_text()
         # Rewrite all simulated system paths including paths in awk comparisons.
         text = re.sub(r'(?<![\w$/}])/(?:etc|tmp|proc|overlay|sys|mnt|www|usr)(?=/|\b)',
                       lambda match: cwd + match[0], text)
         text = text.replace(' -C / ', ' -C "' + cwd + '" ').replace(' -C /\n', ' -C "' + cwd + '"\n')
-        text = text.replace('exec sysupgrade -f', 'sysupgrade -f')
+        text = text.replace('source_script=/sbin/sysupgrade', 'source_script=./sbin/sysupgrade')
+        text = re.sub(r'^expected=[a-f0-9]{64}$', 'expected=' + hashlib.sha256(stub.read_bytes()).hexdigest(),
+                      text, flags=re.M)
         # Never call real service, mount, upgrade or reboot commands.
         mock = """
 id() { echo 0; }
@@ -79,7 +92,7 @@ opkg() {
  esac
 }
 df() { echo "dev 1000000 0 1000000"; }
-sysupgrade() { if [ "$1" = -f ]; then cp "$2" backup.tgz; else [ "$1" = -T ]; fi; }
+ubus() { [ ! -f no-bus ] || return 1; echo system; }
 mount() { exit 55; }
 umount() { exit 55; }
 sync() { :; }
@@ -126,6 +139,13 @@ reboot() { echo reboot >> boots; }
         put(root / "etc/init.d" / name, "#!/bin/sh\nexit 0\n")
     put(root / "etc/openclash/core/clash_meta", "#!/bin/sh\n# preserved\n")
     upgrade = ["tmp/bundle/upgrade-7299.sh"]
+    put(root / "no-bus")
+    check(upgrade + ["--upgrade"], False)
+    (root / "no-bus").unlink()
+    put(stub, vendor + "# different build\n")
+    check(upgrade + ["--upgrade"], False)
+    put(stub, vendor)
+    assert not (root / "backup.tgz").exists()
     check(upgrade)
     check(upgrade + ["--upgrade", "--check"], False)
     (out / image).write_bytes(b"wrong image")
@@ -138,6 +158,7 @@ reboot() { echo reboot >> boots; }
     device(USB)
     check(upgrade + ["--upgrade"])
     assert (root / "backup.tgz").is_file()
+    assert stub.read_text() == vendor
     old = root / "mnt/sdb1"
     old.parent.mkdir()
     usb.rename(old)
