@@ -148,10 +148,21 @@ reboot() { echo reboot >> boots; }
     for key in "network wireless dhcp firewall system ddns passwall fstab openclash".split():
         put(root / "etc/config" / key, "saved-" + key)
     put(root / "etc/shadow")
+    put(root / "etc/AdGuardHome.yaml", "http:\n  address: 0.0.0.0:3000\n")
     put(root / "etc/dropbear/hostkey")
     put(root / "usr/bin/sing-box", "#!/bin/sh\nexit 0\n")
-    for name in ["passwall", "openclash"]:
+    for name in ["passwall", "openclash", "mtk_qos", "turboacc"]:
         put(root / "etc/init.d" / name, "#!/bin/sh\nexit 0\n")
+    put(root / "etc/init.d/adguardhome", "#!/bin/sh\n[ \"$1\" = enabled ] && exit 1\nexit 0\n")
+    for idx, old_id in enumerate((
+        "11111111-1111-1111-1111-111111111111",
+        "22222222-2222-2222-2222-222222222222",
+        "33333333-3333-3333-3333-333333333333",
+    )):
+        snap = usb / (".mtk-migrate-" + old_id)
+        put(snap / "marker", old_id)
+        ts = 1700000000 + idx * 100
+        os.utime(snap, (ts, ts))
     put(root / "etc/openclash/core/clash_meta", "#!/bin/sh\n# preserved\n")
     upgrade = ["tmp/bundle/upgrade-7299.sh"]
     put(root / "no-bus")
@@ -226,6 +237,10 @@ fi
     assert not (root / "etc/openclash").exists()
     assert "saved-fstab" not in (root / "etc/config/fstab").read_text()
     assert (root / "etc/mtk-migration/fstab").read_text() == "saved-fstab"
+    assert (root / "etc/mtk-migration/adguardhome").read_text().strip() == "disable"
+    assert (root / "etc/mtk-migration/mtk_qos").read_text().strip() == "enable"
+    assert (root / "etc/mtk-migration/turboacc").read_text().strip() == "enable"
+    assert (root / "etc/AdGuardHome.yaml").read_text() == "http:\n  address: 0.0.0.0:3000\n"
     assert (root / "etc/config/ddns").read_text() == "saved-ddns"
     assert not (root / "etc/config/openclash").exists()
     shutil.copytree(root / "etc", usb / "upper/etc")
@@ -270,6 +285,14 @@ fi
     assert (state / "phase").read_text().strip() == "done"
     assert (root / "etc/openclash/core/clash_meta").read_text() == "#!/bin/sh\n# preserved\n"
     assert (root / "etc/config/openclash").read_text() == "saved-openclash"
+    assert (usb / job).is_dir()
+    assert not (usb / ".mtk-migrate-11111111-1111-1111-1111-111111111111").exists()
+    assert (usb / ".mtk-migrate-33333333-3333-3333-3333-333333333333").is_dir()
+    if web:
+        assert (usb / (".mtk-migrate-" + USB)).is_dir()
+        assert not (usb / ".mtk-migrate-22222222-2222-2222-2222-222222222222").exists()
+    else:
+        assert (usb / ".mtk-migrate-22222222-2222-2222-2222-222222222222").is_dir()
     check(["boot.sh"])
     assert (root / "boots").read_text().splitlines() == ["reboot"]
     print("Migration simulation passed")

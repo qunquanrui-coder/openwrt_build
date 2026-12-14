@@ -82,7 +82,7 @@ if [ "$phase" = prepare ]; then
     for entry in upper work; do
         [ -d "$usb/$entry" ] && [ ! -L "$usb/$entry" ] || fail "invalid $entry"
     done
-    for svc in ddns passwall passwall_server easytier adguardhome AdGuardHome; do
+    for svc in ddns passwall passwall_server easytier adguardhome AdGuardHome mtk_qos mtkhqos turboacc ttyd upnpd; do
         if [ -f "$state/$svc" ] && [ -x "/etc/init.d/$svc" ]; then
             case "$(cat "$state/$svc")" in
                 enable) "/etc/init.d/$svc" enable ;;
@@ -143,4 +143,18 @@ tar -xzf "$job/openclash.tgz" -C /
 /etc/init.d/openclash disable || :
 mark "$state" done
 sync
+# Retain current migration plus up to 2 previous snapshots for rollback.
+prev_kept=0
+for old in $(ls -1dt "$usb"/.mtk-migrate-* 2>/dev/null || :); do
+    [ "$old" != "$job" ] || continue
+    [ -d "$old" ] && [ ! -L "$old" ] || continue
+    base=$(basename "$old")
+    echo "$base" | grep -Eq '^\.mtk-migrate-[0-9a-fA-F-]{36}$' || continue
+    [ "${#base}" = 49 ] || continue
+    if [ "$prev_kept" -lt 2 ]; then
+        prev_kept=$((prev_kept+1))
+    else
+        rm -rf "$old" && log "Pruned old migration snapshot: $base" || :
+    fi
+done
 log "USB extroot active. OpenClash data restored; PassWall remains primary."

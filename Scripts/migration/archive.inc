@@ -15,6 +15,7 @@ for key in network wireless system dhcp firewall ddns passwall; do
     uci -q export "$key" >/dev/null || fail "invalid $key"
 done
 for item in shadow passwd group hosts dropbear dnsmasq.conf passwall easytier \
+            AdGuardHome.yaml adguardhome.yaml \
             uhttpd.key uhttpd.crt crontabs rc.local nftables.d/10-custom-filter-chains.nft nftables.d/95-chat-media.nft; do
     if [ -e "/etc/$item" ]; then
         mkdir -p "$cfg/etc/$(dirname "$item")"
@@ -31,7 +32,7 @@ hash /etc/openclash/core/clash_meta > "$state/mihomo.sha256"
 hash /etc/config/openclash > "$state/openclash.sha256"
 echo "$id" > "$state/id"
 # Capture service enablement independently of package defaults.
-for svc in ddns passwall passwall_server easytier adguardhome AdGuardHome; do
+for svc in ddns passwall passwall_server easytier adguardhome AdGuardHome mtk_qos mtkhqos turboacc ttyd upnpd; do
     if [ -x "/etc/init.d/$svc" ]; then
         if "/etc/init.d/$svc" enabled; then echo enable; else echo disable; fi > "$state/$svc"
     fi
