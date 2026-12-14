@@ -7,7 +7,7 @@ state=$cfg/etc/mtk-migration
 mkdir -p "$state" "$cfg/etc/config"
 chmod 755 "$cfg/etc" "$cfg/etc/config"
 for key in network wireless system dhcp firewall dropbear ddns passwall passwall_server \
-           luci rpcd uhttpd upnpd easytier AdGuardHome adguardhome ttyd turboacc maofan rtl837x mtk-qos; do
+           luci rpcd uhttpd upnpd easytier AdGuardHome adguardhome ttyd turboacc maofan rtl837x mtk-qos mtk_qos mtkhqos; do
     if [ -f "/etc/config/$key" ]; then cp -p "/etc/config/$key" "$cfg/etc/config/"; fi
 done
 for key in network wireless system dhcp firewall ddns passwall; do

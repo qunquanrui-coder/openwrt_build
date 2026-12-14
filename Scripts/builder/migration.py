@@ -64,13 +64,36 @@ def stage_web(tree):
     snapshot.write_text(patch_snapshot(snapshot.read_text()))
 
 
+def verify_snapshot(snapshot):
+    expected = (FILES / "links.uc").read_text().strip()
+    if snapshot.count(expected) != 1 or re.search(r"swconfig[^\n]*\bshow\b", snapshot):
+        raise ValueError("Missing MaoFan port fix or unsafe switch dump")
+
+
+def verify_payload(root, image):
+    # Same reserve as storage.inc on the target device. Device preflight checks live UBI.
+    if image.stat().st_size > 930 * 126976 - 16 * 1024**2:
+        raise ValueError("Insufficient internal reserve for USB migration")
+    data = image.read_bytes()
+    offset, = [i for i in range(0, len(data), 4096) if data.startswith(b"hsqs", i)]
+    flash = "www/luci-static/resources/view/system/flash.js"
+    for path in [*SCRIPTS, "usr/libexec/mtk-web", "sbin/sysupgrade", "lib/upgrade/platform.sh",
+                 "usr/share/maofan/snapshot.uc", "lib/modules/6.6.159/pce.ko", flash]:
+        actual = subprocess.check_output(["unsquashfs", "-cat", "-o", str(offset), str(image), path])
+        if not actual or actual != (root / path).read_bytes():
+            raise ValueError("Unexpected sysupgrade payload: " + path)
+        if path == flash and not all(s in actual for s in
+                                     (b"/tmp/firmware.bin", b"/sbin/sysupgrade", b"--test", b"keep")):
+            raise ValueError("Review LuCI keep-settings workflow")
+
+
 def verify_web(tree, root, image):
     for source, dest in [(SYS, "sbin/sysupgrade"), (PLATFORM, "lib/upgrade/platform.sh")]:
         if file_hash(tree / source) != file_hash(root / dest):
             raise ValueError("Upgrade scripts changed in image: " + dest)
     snapshot = (root / "usr/share/maofan/snapshot.uc").read_text()
-    if " get link 2>/dev/null" not in snapshot or " show 2>/dev/null" in snapshot:
-        raise ValueError("Missing MaoFan port fix")
+    verify_snapshot(snapshot)
+    verify_payload(root, image)
     fwtool = tree / "staging_dir/host/bin/fwtool"
     meta = json.loads(subprocess.check_output([str(fwtool.resolve()), "-i", "-", str(image)]))
     if meta.get("mtk_usb") != MARKER or "tplink,tl-7dr7299-v1" not in meta["supported_devices"]:

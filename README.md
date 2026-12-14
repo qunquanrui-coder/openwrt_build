@@ -2,7 +2,7 @@
 
 # ImmortalWrt Build
 
-TP-Link TL-7DR7299 v1 · MTK 闭源 · Linux 6.6.159 测试分支
+TP-Link TL-7DR7299 v1 · MTK 闭源 · Linux 6.6.159 个人主线
 
 [主分支发布](https://github.com/qunquanrui-coder/openwrt_build/releases) · [在线构建](https://github.com/qunquanrui-coder/openwrt_build/actions/workflows/build.yml) · [仓库检查](https://github.com/qunquanrui-coder/openwrt_build/actions/workflows/check.yml)
 
@@ -25,7 +25,7 @@ TP-Link TL-7DR7299 v1 · MTK 闭源 · Linux 6.6.159 测试分支
 已完成首次 U 盘迁移且已安装网页升级补丁的 TL-7DR7299 v1 可以直接使用「系统 → 备份与更新 → 更新固件」。当前系统和新镜像都需支持此流程。旧的 49191100765 镜像没有兼容标记，不能用它测试实际升级。
 
 1. 先在电脑另存配置和 U 盘备份，确认救援方式。保持 U 盘连接及供电。确认 OpenClash 0.48.002 已关闭，保留 U 盘上当前迁移目录中的安装包。
-2. 选择同一增强分支新构建的 `*squashfs-sysupgrade-*.itb`，核对发布的 SHA-256。只勾选「保留配置」，不勾选跳过未修改文件或软件包列表。校验失败请取消，绝不强刷。
+2. 选择同一主线新构建的 `*squashfs-sysupgrade-*.itb`，核对发布的 SHA-256。只勾选「保留配置」，不勾选跳过未修改文件或软件包列表。校验失败请取消，绝不强刷。
 3. 预检通过再继续。升级会断网，准备新 U 盘可写层后会再重启一次。检查下方迁移状态和网络。
 
 仅对使用 `/tmp/firmware.bin` 的标准 LuCI 流程启用。系统在原有镜像校验后再核对 `mtk_usb` 兼容标记、U 盘、余量及离线 IPK。标记只表示兼容性，不能证明发布者身份。备份按下方迁移清单进行，普通下载备份及恢复功能保持原样。清空设置、跨分支、第三方升级器和其他内核版本不在迁移范围内。
@@ -64,9 +64,13 @@ MaoFan 主页逐口查询交换机链路，避免全量读取导致管理后台�
 - 界面：MaoFan（备选 bootstrap）· 简体中文
 - 时区：Asia/Shanghai · 漫游：usteer · 802.11k/v/r（开源无线机型）
 
-## 测试分支
+## 个人主线
 
-在 Actions 的 Build firmware 中选择 `mtk-6.6.159` 分支。默认勾选 `validate_only`，只验证源码、补丁和配置。取消勾选后才编译，成果在本次运行的 Artifacts 中下载。此分支不定时编译，也不向主分支的 Releases 发布固件。
+从 2026 年 12 月 17 日起，每三天北京时间 03:17 检查一次。GitHub 每日唤醒日历任务，非检查日跳过。实际运行可能有排队延迟。以最近成功发布的插件指纹为准，首次对照构建 49191100765。跟踪 PassWall、MaoFan、EasyTier、AdGuard Home、部分 LuCI 和 packages 目录（含 DDNS）以及 Sing-Box 稳定版。目录内容变化也会触发，内核、无线驱动和外置 OpenClash 仍固定。
+
+有变化才编译，校验通过后发布到 Releases。不会自动刷机。构建逐项比对最终 ITB 中的迁移脚本、LuCI 上传页面、主页链路查询和 PCE 模块。这些检查无法代替真机升级验证。请勿把路由器备份、密钥或订阅提交到仓库。
+
+在 Actions 的 Build firmware 选择 main，勾选 check_updates_only 可模拟更新检测。validate_only 只验证源码、补丁和配置。手动构建需取消两项勾选。
 
 - 机型限定为 `tplink_tl-7dr7299-v1`，使用 swconfig、RTL837x 和 RTL8261D，目标为 `mediatek/filogic_hwifi_a73`。
 - 采用 [PR #446](https://github.com/padavanonly/immortalwrt-mt798x-6.6/pull/446) 的[固定版本][padavan]，保留上游 WPA3、IPv6 和组播修复，使用源码自带的 dnsmasq-full 2.93-r3。

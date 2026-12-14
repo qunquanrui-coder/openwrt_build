@@ -145,6 +145,11 @@ def release_notes(lock, identity=None, config_name="Config-*.config", manifest=N
     notes = "ImmortalWrt · " + label + "\n\n"
     if identity:
         notes += "构建：`" + identity["repository_owner"] + "` · 北京时间 `" + identity["build_date"] + "`（编译开始）。\n\n"
+    if profile.get("usb_migration"):
+        notes += ("**TL-7DR7299 v1 闭源版**\n\n"
+                  "已完成 U 盘迁移并支持网页升级的设备，请备份后在 LuCI 上传 `squashfs-sysupgrade-*.itb`，"
+                  "只勾选保留配置，保持 U 盘连接。校验失败请取消，勿强刷。\n\n")
+        notes += '<!-- 7299-plugins:' + json.dumps(lock['plugin_inputs'], sort_keys=True) + ' -->\n'
     notes += "### 开始使用\n\n| 项目 | 默认设置 |\n| :--- | :--- |\n"
     notes += "| 管理入口 | `" + values["lan_ip"] + "` · HTTP / HTTPS |\n"
     notes += "| 登录 | `root` · " + ("已设密码" if values.get("root_password_hash") else "空密码") + " |\n"

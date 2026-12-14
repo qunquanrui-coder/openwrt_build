@@ -2,8 +2,15 @@ name: Build firmware
 run-name: ${{ inputs.validate_only && 'Validate firmware' || 'Build firmware' }} / 7dr7299-mtk
 
 on:
+  # Daily wake-up in UTC. The calendar job handles the three-day interval.
+  schedule:
+    - cron: '17 19 * * *'
   workflow_dispatch:
     inputs:
+      check_updates_only:
+        description: 仅核对个人主线插件变化，不编译也不发布
+        type: boolean
+        default: false
       packages:
         description: 临时选包（CONFIG_PACKAGE_name=y/m/n，多行或用字面量 \n 分隔）
         type: string
@@ -21,7 +28,21 @@ permissions:
   contents: read
 
 jobs:
+  calendar:
+    runs-on: ubuntu-24.04
+    outputs:
+      due: ${{ steps.date.outputs.due }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: date
+        run: |
+          due=$(PYTHONPATH=Scripts python3 -m builder.updates)
+          echo "due=$due" >> "$GITHUB_OUTPUT"
   plan:
+    needs: calendar
+    if: github.event_name != 'schedule' || needs.calendar.outputs.due == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
@@ -34,13 +55,17 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Check migration and update guards
+        run: |
+          python3 Scripts/test_updates.py
+          python3 Scripts/test_migration.py
       - name: Lock upstream, feeds and plugin candidates
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
           PROFILE: 7dr7299-mtk
           FORCE: ${{ inputs.force }}
-          EVENT_NAME: ${{ github.event_name }}
+          EVENT_NAME: ${{ inputs.check_updates_only && 'schedule' || github.event_name }}
           PACKAGES: ${{ inputs.packages }}
         run: |
           args=(--profile "$PROFILE" --event "$EVENT_NAME" --packages="$PACKAGES" --github-output "$GITHUB_OUTPUT")
@@ -58,7 +83,7 @@ jobs:
   compile:
     name: ${{ matrix.profile }} / ${{ matrix.kernel_compression }} / ${{ inputs.validate_only && 'validate' || 'compile' }}
     needs: plan
-    if: needs.plan.outputs.has_builds == 'true'
+    if: needs.plan.outputs.has_builds == 'true' && inputs.check_updates_only != true
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     permissions:
@@ -229,7 +254,7 @@ jobs:
       ${{ github.ref_name == github.event.repository.default_branch &&
           !cancelled() && needs.plan.result == 'success' &&
           needs.plan.outputs.has_builds == 'true' &&
-          inputs.validate_only != true }}
+          inputs.validate_only != true && inputs.check_updates_only != true }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
