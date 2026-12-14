@@ -11,6 +11,7 @@ from .config import compression_profile, config_for, defaults, merge_config, pac
 from .fingerprints import ci_hash, firmware_fingerprint, firmware_marker, input_hash
 from .plugins import plugin_versions
 from .cores import latest_cores
+from .migration import latest_openclash
 from .updates import lock_updates, changes
 from .sources import parse_feeds, request, resolve_refs
 
@@ -151,6 +152,8 @@ def plan(args):
                 if platform["subtarget"] != "filogic_hwifi_a73" or lock.get("xray_arch"):
                     raise ValueError("Stable ARM64 core recipes require the 7DR7299 MTK profile")
                 lock["stable_cores"] = latest_cores()
+            if profile.get("usb_migration"):
+                lock["openclash"] = latest_openclash()
             if profile_id == "7dr7299-mtk":
                 lock["plugin_inputs"] = lock_updates(lock, resolved)
             lock["firmware_fingerprint"] = firmware_fingerprint(lock, shared_inputs)

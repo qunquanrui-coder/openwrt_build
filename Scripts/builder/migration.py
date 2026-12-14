@@ -8,9 +8,7 @@ from .common import ROOT, file_hash
 from .sources import request
 
 FILES = ROOT / "Scripts/migration"
-IPK = "luci-app-openclash_0.48.002_all.ipk"
-DIGEST = "f3f0d0514553aea8d542c62dc52ac26d1f79dbda24204280f1cb8ea7fff71e9e"
-URL = "https://github.com/vernesong/OpenClash/releases/download/v0.48.002/" + IPK
+OPENCLASH_REPO = "vernesong/OpenClash"
 SCRIPTS = {"etc/init.d/mtk-migrate": "mtk-migrate.init", "usr/libexec/mtk-migrate": "mtk-migrate"}
 
 
@@ -19,11 +17,36 @@ SYS = "package/base-files/files/sbin/sysupgrade"
 PLATFORM = "target/linux/mediatek/filogic_hwifi_a73/base-files/lib/upgrade/platform.sh"
 
 
+def latest_openclash():
+    release = json.loads(request(f"https://api.github.com/repos/{OPENCLASH_REPO}/releases/latest"))
+    tag = release["tag_name"]
+    if (release["draft"] or release["prerelease"] or not release.get("published_at")
+            or not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag)):
+        raise ValueError(f"Expected a stable {OPENCLASH_REPO} release, got {tag}")
+    version = tag[1:]
+    filename = f"luci-app-openclash_{version}_all.ipk"
+    assets = [a for a in release["assets"] if a["name"] == filename and a["state"] == "uploaded"]
+    if len(assets) != 1 or not re.fullmatch(r"sha256:[a-f0-9]{64}", assets[0].get("digest") or ""):
+        raise ValueError(f"Missing stable OpenClash IPK or SHA256 for {OPENCLASH_REPO} {tag}")
+    asset = assets[0]
+    info = dict(
+        repository=OPENCLASH_REPO,
+        tag=tag,
+        version=version,
+        asset=filename,
+        asset_id=int(asset["id"]),
+        url=f"https://github.com/{OPENCLASH_REPO}/releases/download/{tag}/{filename}",
+        sha256=asset["digest"][7:],
+    )
+    print(f"Locked openclash {tag} ({filename})")
+    return info
+
+
 def render(name):
     text = (FILES / name).read_text()
     for part in ("storage", "checks", "archive"):
         text = replace_one(text, "# @" + part + "@", (FILES / (part + ".inc")).read_text().rstrip())
-    return text.replace("@IPK_SHA@", DIGEST).replace("@MARKER@", MARKER)
+    return text.replace("@MARKER@", MARKER)
 
 
 def replace_one(text, old, new):
@@ -120,7 +143,7 @@ def stage_migration(tree):
             raise ValueError("Private data forbidden in the image overlay: " + path)
 
 
-def collect_migration(tree, output, images):
+def collect_migration(tree, output, images, openclash):
     root, = (tree / "build_dir").glob("target-*/root-mediatek")
     for relative, name in SCRIPTS.items():
         if file_hash(root / relative) != file_hash(FILES / name):
@@ -135,12 +158,20 @@ def collect_migration(tree, output, images):
     if not re.fullmatch(r"[A-Za-z0-9_.+-]+", image):
         raise ValueError("Unexpected sysupgrade filename")
     verify_web(tree, root, output / image)
-    ipk = output / IPK
-    ipk.write_bytes(request(URL))
-    if file_hash(ipk) != DIGEST:
+    asset = openclash["asset"]
+    version = openclash["version"]
+    digest = openclash["sha256"]
+    if (not re.fullmatch(r"luci-app-openclash_[0-9]+\.[0-9]+\.[0-9]+_all\.ipk", asset)
+            or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+            or not re.fullmatch(r"[a-f0-9]{64}", digest)):
+        raise ValueError("Invalid locked OpenClash metadata")
+    ipk = output / asset
+    ipk.write_bytes(request(openclash["url"]))
+    if file_hash(ipk) != digest:
         raise ValueError("OpenClash asset mismatch")
     script = render("upgrade.sh")
     for key, value in {"IMAGE": image, "IMAGE_SHA": file_hash(output / image),
-                       "IPK": IPK, "IPK_SHA": DIGEST}.items():
+                       "IPK": asset, "IPK_SHA": digest,
+                       "OPENCLASH_VERSION": version}.items():
         script = script.replace("@" + key + "@", value)
     (output / "upgrade-7299.sh").write_text(script, newline="\n")

@@ -9,7 +9,8 @@ dev=$(awk '$2=="/overlay" && $3=="ext4" && $4~/^rw,/ {print $1}' /proc/mounts)
 case "$dev" in /dev/sd[a-z][0-9]*) ;; *) fail "expected USB ext4 overlay" ;; esac
 block info "$dev" | grep -Fq " UUID=\"$uuid\"" || fail "wrong USB UUID"
 [ -d /overlay/upper ] && [ -d /overlay/work ] || fail "overlay layout"
-[ "$(opkg status luci-app-openclash | awk '/^Version:/{print $2}')" = '0.48.002' ] || fail "OpenClash version"
+oc_ver=$(opkg status luci-app-openclash | awk '/^Version:/{print $2}')
+echo "$oc_ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([._-][0-9A-Za-z]+)*$' || fail "OpenClash version"
 [ "$(uci -q get openclash.config.enable)" = 0 ] || fail "disable OpenClash before migrating"
 [ -x /etc/openclash/core/clash_meta ] || fail "Mihomo not found"
 [ "$(cat /sys/class/ubi/ubi0_0/name)" = fit ] &&

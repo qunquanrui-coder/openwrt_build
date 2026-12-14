@@ -38,7 +38,10 @@ for svc in ddns passwall passwall_server easytier adguardhome AdGuardHome; do
 done
 echo prepare > "$state/phase"
 cp "$ipk" "$job/openclash.ipk"
-[ "$(hash "$job/openclash.ipk")" = '@IPK_SHA@' ] || fail "USB copy"
+[ "$(hash "$job/openclash.ipk")" = "$expected_ipk_sha" ] || fail "USB copy"
+if [ -n "${expected_oc_ver:-}" ]; then
+    printf '%s\n' "$expected_oc_ver" > "$state/openclash.version"
+fi
 tar -czf "$job/openclash.tgz" -C / etc/config/openclash etc/openclash
 tar -tzf "$job/openclash.tgz" >/dev/null
 (cd "$job" && sha256sum openclash.ipk openclash.tgz) > "$state/payload.sha256"

@@ -18,10 +18,40 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(u.changes(base, []), [])
         updated = dict(base, passwall="a"*64)
         self.assertEqual(u.changes(updated, []), ["passwall"])
+        updated_oc = dict(base, openclash="b"*64)
+        self.assertEqual(u.changes(updated_oc, []), ["openclash"])
         release = {"body": "<!-- 7299-plugins:" + json.dumps(updated) + " -->"}
         self.assertEqual(u.changes(updated, [release]), [])
         with self.assertRaises(ValueError):
             u.changes(updated, [{"body": "<!-- 7299-plugins:{} -->"}])
+
+    @patch("builder.migration.request")
+    def test_openclash_release(self, api):
+        good = {
+            "tag_name": "v0.48.005",
+            "draft": False,
+            "prerelease": False,
+            "published_at": "2026-12-15T00:00:00Z",
+            "assets": [{
+                "name": "luci-app-openclash_0.48.005_all.ipk",
+                "state": "uploaded",
+                "id": 999,
+                "digest": "sha256:" + "d"*64,
+            }],
+        }
+        api.return_value = json.dumps(good)
+        info = m.latest_openclash()
+        self.assertEqual(info["version"], "0.48.005")
+        self.assertEqual(info["sha256"], "d"*64)
+        self.assertEqual(info["asset"], "luci-app-openclash_0.48.005_all.ipk")
+        for bad in (
+            dict(good, prerelease=True),
+            dict(good, tag_name="v0.48.005-beta"),
+            dict(good, assets=[dict(good["assets"][0], digest="")]),
+        ):
+            api.return_value = json.dumps(bad)
+            with self.assertRaises(ValueError):
+                m.latest_openclash()
 
     @patch("builder.updates.request")
     def test_paths(self, api):

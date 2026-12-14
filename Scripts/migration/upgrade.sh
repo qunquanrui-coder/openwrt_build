@@ -12,8 +12,10 @@ case "${1:---check}" in --check|--upgrade) ;; *) fail "use --check or --upgrade"
 [ "$(id -u)" = 0 ] || fail root
 [ "$(cat /tmp/sysinfo/board_name)" = tplink,tl-7dr7299-v1 ] || fail board
 case "$base" in /tmp/*) ;; *) fail "copy the three files into a private directory under /tmp" ;; esac
+expected_ipk_sha='@IPK_SHA@'
+expected_oc_ver='@OPENCLASH_VERSION@'
 [ "$(hash "$image")" = '@IMAGE_SHA@' ] || fail "firmware SHA256"
-[ "$(hash "$ipk")" = '@IPK_SHA@' ] || fail "OpenClash SHA256"
+[ "$(hash "$ipk")" = "$expected_ipk_sha" ] || fail "OpenClash SHA256"
 # @storage@
 # On the verified 6.6.94 build, sysupgrade removes the controller carrying
 # /overlay before it calls ubus. Leave ROM untouched and use a private copy.

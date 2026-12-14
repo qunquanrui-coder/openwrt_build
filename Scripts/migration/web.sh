@@ -14,8 +14,11 @@ test_only=$3
 [ "$(fwtool -i - "$image" | jsonfilter -e '@.mtk_usb')" = '@MARKER@' ] || fail "use a compatible enhanced 7299 sysupgrade image"
 id=$(cat /etc/mtk-migration/id)
 echo "$id" | grep -Eq '^[0-9a-f-]{36}$' && [ "${#id}" = 36 ] || fail "invalid migration id"
+expected_ipk_sha=$(awk '$2=="openclash.ipk"{print $1}' /etc/mtk-migration/payload.sha256)
+echo "$expected_ipk_sha" | grep -Eq '^[0-9a-f]{64}$' || fail "invalid cached OpenClash checksum"
+expected_oc_ver=
 ipk=/overlay/.mtk-migrate-$id/openclash.ipk
-[ -f "$ipk" ] && [ ! -L "$ipk" ] && [ "$(hash "$ipk")" = '@IPK_SHA@' ] || fail "missing or changed offline OpenClash package"
+[ -f "$ipk" ] && [ ! -L "$ipk" ] && [ "$(hash "$ipk")" = "$expected_ipk_sha" ] || fail "missing or changed offline OpenClash package"
 ubus -t 3 call system board >/dev/null || fail "ubus unavailable"
 # @storage@
 # @checks@

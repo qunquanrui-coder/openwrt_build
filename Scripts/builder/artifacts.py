@@ -169,6 +169,8 @@ def release_notes(lock, identity=None, config_name="Config-*.config", manifest=N
             notes += "| dnsmasq-full | `" + summary["dnsmasq"] + "` |\n"
         for core, version in sorted(summary["cores"].items()):
             notes += f"| {core} | `{version}` |\n"
+        if lock.get("openclash"):
+            notes += f"| OpenClash（USB 离线包） | `{lock['openclash']['version']}` |\n"
         notes += "| LuCI 应用 / 主题 | " + str(len(summary["luci"])) + " 项 |\n"
         if summary["luci"]:
             notes += ("\n<details>\n<summary>LuCI 应用与主题</summary>\n\n"
@@ -279,7 +281,7 @@ def collect_assets(lock, tree, output, target, manifest, identity, fit_images):
     (diagnostics / "config.seed").write_text(serialize_config(lock["config"]))
     (diagnostics / "config.diff").write_text(run("./scripts/diffconfig.sh", cwd=tree) + "\n")
     if profile.get("usb_migration"):
-        collect_migration(tree, output, images)
+        collect_migration(tree, output, images, lock["openclash"])
     if profile.get("driver_patches"):
         collect_pce(tree, output)
     assets = sorted(p.name for p in output.iterdir()) + ["build-info.json", "sha256sums"]

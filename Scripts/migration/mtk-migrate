@@ -127,7 +127,12 @@ umask 022
 if ! opkg status luci-app-openclash | grep -q '^Status: .* installed$'; then
     opkg install "$job/openclash.ipk" || fail "OpenClash install"
 fi
-opkg status luci-app-openclash | grep -qx 'Version: 0.48.002' || fail "OpenClash version"
+opkg status luci-app-openclash | grep -q '^Status: .* installed$' || fail "OpenClash install"
+oc_ver=$(opkg status luci-app-openclash | awk '/^Version:/{print $2}')
+echo "$oc_ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([._-][0-9A-Za-z]+)*$' || fail "OpenClash version"
+if [ -f "$state/openclash.version" ]; then
+    [ "$oc_ver" = "$(cat "$state/openclash.version")" ] || fail "OpenClash version"
+fi
 [ -x /etc/init.d/openclash ] || fail "missing OpenClash init"
 # Restore after postinst so the packaged defaults cannot replace personal data.
 tar -xzf "$job/openclash.tgz" -C /

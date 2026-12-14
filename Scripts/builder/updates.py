@@ -48,6 +48,7 @@ def lock_updates(lock, resolved):
     for name, paths in FEEDS.items():
         data[name] = digest(feeds[name]['repository'], feeds[name]['commit'], paths)
     data['sing-box'] = lock['stable_cores']['sing-box']['sha256']
+    data['openclash'] = lock['openclash']['sha256']
     return data
 
 

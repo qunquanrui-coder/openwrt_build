@@ -44,10 +44,20 @@ def test(tmp, web):
     image = "test-squashfs-sysupgrade-7dr7299-mtk.itb"
     put(out / image)
     ipk = b"stub opkg payload"
-    with patch.object(m, "verify_web"), patch.object(m, "request", return_value=ipk), patch.object(m, "DIGEST", hashlib.sha256(ipk).hexdigest()), \
+    oc_version = "0.48.005" if not web else "0.48.002"
+    openclash = dict(
+        repository="vernesong/OpenClash",
+        tag="v" + oc_version,
+        version=oc_version,
+        asset=f"luci-app-openclash_{oc_version}_all.ipk",
+        asset_id=12345,
+        url=f"https://github.com/vernesong/OpenClash/releases/download/v{oc_version}/luci-app-openclash_{oc_version}_all.ipk",
+        sha256=hashlib.sha256(ipk).hexdigest(),
+    )
+    with patch.object(m, "verify_web"), patch.object(m, "request", return_value=ipk), \
             patch.object(Path, "is_symlink", lambda p: p.name == "S98mtk-migrate"):
         put(fs / "usr/libexec/mtk-web", m.render("web.sh"))
-        m.collect_migration(tree, out, [image])
+        m.collect_migration(tree, out, [image], openclash)
     for script in [out / "upgrade-7299.sh", *m.FILES.glob("*")]:
         if script.suffix != ".uc":
             subprocess.run([SHELL, "-n", str(script)], check=True)
@@ -91,7 +101,7 @@ uci() {
 }
 opkg() {
  case "$1" in
- status) echo 'Version: 0.48.002'; [ ! -f installed ] || echo 'Status: install ok installed';;
+ status) echo "Version: $(cat oc-version)"; [ ! -f installed ] || echo 'Status: install ok installed';;
  install) [ ! -f broken ] || return 1; touch installed;;
  esac
 }
@@ -122,6 +132,7 @@ reboot() { echo reboot >> boots; }
     state = root / "etc/mtk-migration"
     job = ".mtk-migrate-" + JOB
     put(root / "uuid", USB + "\n")
+    put(root / "oc-version", oc_version + "\n")
     device(USB)
     put(root / "proc/sys/kernel/random/uuid", JOB + "\n")
     put(root / "tmp/sysinfo/board_name", "tplink,tl-7dr7299-v1\n")
@@ -182,12 +193,12 @@ fi
         hook = hook.replace('IMAGE=$PWD/tmp/firmware.bin', 'IMAGE=/tmp/firmware.bin')
         put(root / "hook.sh", hook)
         script(root / "hook.sh")
-        with patch.object(m, "DIGEST", hashlib.sha256(ipk).hexdigest()):
-            put(root / "web.sh", m.render("web.sh"))
+        put(root / "web.sh", m.render("web.sh"))
         script(root / "web.sh")
         put(state / "phase", "done")
         put(state / "uuid", USB)
         put(state / "id", USB)
+        put(state / "payload.sha256", f"{openclash['sha256']}  openclash.ipk\n")
         cache = usb / (".mtk-migrate-" + USB) / "openclash.ipk"
         put(cache, "bad")
         put(root / "tmp/firmware.bin", "old")
@@ -251,6 +262,10 @@ fi
     check(["boot.sh"], False)
     assert (state / "phase").read_text().strip() == "install"
     (root / "broken").unlink()
+    if not web:
+        put(root / "oc-version", "0.48.002\n")
+        check(["boot.sh"], False)
+        put(root / "oc-version", oc_version + "\n")
     check(["boot.sh"])
     assert (state / "phase").read_text().strip() == "done"
     assert (root / "etc/openclash/core/clash_meta").read_text() == "#!/bin/sh\n# preserved\n"
