@@ -1,5 +1,6 @@
 """7DR7299 MTK test branch: PR 446 plus selected V6.5 driver fixes."""
 from pathlib import Path
+import shutil
 import tempfile
 
 from .common import file_hash, run
@@ -44,6 +45,14 @@ def stage_driver_patches(tree, lock):
         apply_driver_patches(tree, reference, spec["numbers"])
 
 
+def collect_pce(tree, output):
+    candidates = [p for p in (tree / "bin").rglob("kmod-pce_*.ipk")
+                  if p.is_file() and p.stat().st_size > 0 and not p.is_symlink()]
+    if len({file_hash(p) for p in candidates}) != 1:
+        raise ValueError("Missing or conflicting kmod-pce IPK for this build")
+    shutil.copy2(candidates[0], output / candidates[0].name)
+
+
 def verify_driver_output(tree, manifest):
     packages = dict(line.split(" - ", 1) for line in manifest.read_text().splitlines() if " - " in line)
     if not packages.get("kernel", "").startswith("6.6.159~"):
@@ -53,6 +62,9 @@ def verify_driver_output(tree, manifest):
     roots = list((tree / "build_dir").glob("target-*/root-mediatek"))
     if len(roots) != 1:
         raise ValueError("Expected a single staged root-mediatek directory")
+    pce = roots[0] / "lib/modules/6.6.159/pce.ko"
+    if "kmod-pce" not in packages or not pce.is_file() or not pce.stat().st_size:
+        raise ValueError("Expected kmod-pce in manifest and pce.ko in staged firmware")
     directory = roots[0] / "lib/firmware"
     verify_firmware(directory)
     if (directory / "WIFI_RAM_CODE_MT7992_1_1_TESTMODE.bin").exists():

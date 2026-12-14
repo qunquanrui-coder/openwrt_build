@@ -80,7 +80,7 @@ baseline_ignore = ["trusted-firmware-a-mt7988-ram-comb"]
 remove = ["wpad-openssl", "dnsmasq", "daed", "dae", "honk", "luci-app-daede", "luci-app-honk", "xray-core"]
 protect = [
   "kmod-mt_wifi7-mt7992-be7200", "kmod-mt_hwifi", "kmod-mt7992", "kmod-mt799a",
-  "kmod-mtk_wed", "kmod-warp-mt7988", "kmod-mediatek_hnat", "kmod-switch-rtl837x",
+  "kmod-mtk_wed", "kmod-warp-mt7988", "kmod-mediatek_hnat", "kmod-pce", "kmod-switch-rtl837x",
   "kmod-phy-rtl8261d", "swconfig", "mtwifi-cfg", "wifi-dats-mt7992",
   "block-mount", "kmod-fs-ext4", "kmod-usb3", "kmod-usb-xhci-mtk", "kmod-usb-storage",
   "kmod-usb-storage-uas", "e2fsprogs", "dnsmasq-full", "luci-app-passwall",

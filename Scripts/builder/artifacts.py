@@ -8,7 +8,7 @@ import tempfile
 
 from .baseline import audit, delta
 from .patches import dnsmasq_version
-from .hwifi import verify_driver_output
+from .hwifi import collect_pce, verify_driver_output
 from .cores import verify_cores
 from .migration import collect_migration
 from .common import ROOT, file_hash, read_json, read_lock, read_plugin_lock, run, write_json
@@ -275,6 +275,8 @@ def collect_assets(lock, tree, output, target, manifest, identity, fit_images):
     (diagnostics / "config.diff").write_text(run("./scripts/diffconfig.sh", cwd=tree) + "\n")
     if profile.get("usb_migration"):
         collect_migration(tree, output, images)
+    if profile.get("driver_patches"):
+        collect_pce(tree, output)
     assets = sorted(p.name for p in output.iterdir()) + ["build-info.json", "sha256sums"]
     info = {**{k: v for k, v in lock.items() if k not in ("config", "requested_packages")}, **identity,
             "images": images, "release_assets": assets,
