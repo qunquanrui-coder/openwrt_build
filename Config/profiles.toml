@@ -84,7 +84,7 @@ protect = [
   "kmod-phy-rtl8261d", "swconfig", "mtwifi-cfg", "wifi-dats-mt7992",
   "block-mount", "kmod-fs-ext4", "kmod-usb3", "kmod-usb-xhci-mtk", "kmod-usb-storage",
   "kmod-usb-storage-uas", "e2fsprogs", "dnsmasq-full", "luci-app-passwall",
-  "sing-box", "kmod-tcp-bbr",
+  "sing-box", "smartdns", "kmod-tcp-bbr",
   # OpenClash itself stays on USB. Its dependencies must match this firmware.
   "opkg", "bash", "curl", "ca-bundle", "ip-full", "ruby", "ruby-yaml", "kmod-tun",
   "unzip", "luci-compat", "kmod-nft-tproxy", "kmod-nft-socket", "tar",
