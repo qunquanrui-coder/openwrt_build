@@ -39,7 +39,7 @@ TP-Link TL-7DR7299 v1 · MTK 闭源 · Linux 6.6.159 测试分支
 
 ## 默认
 
-- 管理：`192.168.123.1` · `root` / 空密码
+- 管理：`192.168.2.2` · `root` / 空密码。保留配置升级时沿用原 LAN 地址。
 - 无线：`ImmortalWrt` / `12345678` · US · 5G 160MHz（设备支持时）
 - 界面：MaoFan（备选 bootstrap）· 简体中文
 - 时区：Asia/Shanghai · 漫游：usteer · 802.11k/v/r（开源无线机型）
